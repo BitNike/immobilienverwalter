@@ -63,6 +63,37 @@
     knopf.title = zu ? 'Spalte aufklappen' : 'Spalte einklappen';
     knopf.setAttribute('aria-expanded', String(!zu));
   }
+
+  // Vorschau beim Überfahren eines Dokument-Links (data-vorschau="pdf" oder "bild"); Klick öffnet weiter im neuen Tab
+  (function () {
+    var fenster, zeit, aktuell;
+    function zeigen(link) {
+      if (!fenster) { fenster = document.createElement('div'); fenster.className = 'vorschau'; document.body.appendChild(fenster); }
+      if (aktuell !== link.href) {
+        aktuell = link.href;
+        fenster.innerHTML = '';
+        var el = document.createElement(link.dataset.vorschau === 'pdf' ? 'iframe' : 'img');
+        el.src = link.dataset.vorschau === 'pdf' ? link.href + '#toolbar=0&navpanes=0&view=FitH' : link.href;
+        el.title = el.alt = 'Vorschau';
+        fenster.appendChild(el);
+      }
+      var r = link.getBoundingClientRect(), h = Math.min(window.innerHeight * 0.8, 640);
+      fenster.style.top = Math.max(12, Math.min(r.top - 40, window.innerHeight - h - 12)) + 'px';
+      fenster.style.height = h + 'px';
+      fenster.hidden = false;
+    }
+    document.addEventListener('mouseover', function (e) {
+      var link = e.target.closest && e.target.closest('a[data-vorschau]');
+      if (!link) return;
+      clearTimeout(zeit);
+      zeit = setTimeout(function () { zeigen(link); }, 400);
+      link.addEventListener('mouseleave', function weg() {
+        clearTimeout(zeit);
+        if (fenster) fenster.hidden = true;
+        link.removeEventListener('mouseleave', weg);
+      });
+    });
+  })();
 </script>
 </body>
 </html>

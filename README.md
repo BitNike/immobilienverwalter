@@ -96,7 +96,7 @@ Ausführlich im **[Handbuch](docs/README.md)**.
   Kosten aus dem Vorjahr, die noch fehlen, und mehr.
 - **Export als PDF:** Brief nach DIN 5008 für Fensterumschläge mit GiroCode, Belegliste und Belegen als Anlagen;
   Mieter- und Eigentümer-Abrechnung je Mietobjekt.
-- **Dokumente:** Belege je Jahr und eine Ablage (Protokolle, Pläne, Verträge) mit zentraler Suche.
+- **Dokumente:** Belege je Jahr und eine Ablage (Protokolle, Pläne, Verträge) mit zentraler Suche und Vorschau beim Überfahren.
 - **Benutzer:** Administrator, Vermieter + (darf Zahlen eintragen), Vermieter (nur lesen), Ohne Zugang;
   Zwei-Faktor-Anmeldung.
 

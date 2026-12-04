@@ -201,7 +201,7 @@ def vertraege(iid, wid=None, heute=None, nur_sichtbare=True, j=None):
         v["belege"] = v["ohne_beleg"] = []
         if nur_sichtbare and ist_admin() and not v["wohnung_id"] and v["kostenart_id"]:
             # mit Jahr nur die Belege dieses Jahres, sonst die letzten drei
-            v["belege"] = rows("SELECT b.jahr, b.datum, d.id AS dokument_id, d.titel FROM buchung b "
+            v["belege"] = rows("SELECT b.jahr, b.datum, d.id AS dokument_id, d.titel, d.mime FROM buchung b "
                                "JOIN dokument d ON d.id = b.dokument_id WHERE b.immobilie_id = ? AND b.kostenart_id = ? "
                                + ("AND b.jahr = ? " if j else "") + "ORDER BY b.jahr DESC, b.datum DESC, b.id DESC LIMIT "
                                + ("20" if j else "3"), (iid, v["kostenart_id"], *([j] if j else [])))

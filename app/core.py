@@ -6,12 +6,13 @@ from datetime import date
 from functools import wraps
 
 from flask import Flask, abort, flash, g, redirect, request, session, url_for
+from markupsafe import Markup
 
 import db
 from calc import SCHLUESSEL, de_monate, de_num, parse_date
 from icons import ICONS
 
-VERSION = "0.34.0"
+VERSION = "0.35.0"
 NAME = "Immobilienverwalter"
 URL = "https://github.com/BitNike/immobilienverwalter"  # Projektseite (Fußzeile des Briefs, Seite „Über“)
 ENTWICKLER = "Sascha Benecke"
@@ -247,6 +248,13 @@ def f_num(v, stellen=2):
 @app.template_filter("monate")
 def f_monate(v):
     return de_monate(v or 0)
+
+
+@app.template_filter("vorschau")
+def f_vorschau(mime):
+    """Attribut für die Vorschau beim Überfahren eines Dokument-Links (PDF oder Bild), sonst nichts."""
+    art = "pdf" if mime == "application/pdf" else "bild" if (mime or "").startswith("image/") else ""
+    return Markup(f' data-vorschau="{art}"') if art else ""
 
 
 @app.template_filter("datum")

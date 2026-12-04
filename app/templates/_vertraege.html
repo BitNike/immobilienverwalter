@@ -141,8 +141,8 @@ function preisPruefen(f) {
     <td><strong>{{ v.art }}</strong>{% if v.anbieter %} · {{ v.anbieter }}{% endif %}
       <br><small class="leise">{% if v.vertragsnummer %}Nr. {{ v.vertragsnummer }}{% endif %}{% if v.kundennummer %}{{ ' · ' if v.vertragsnummer }}Kd.-Nr. {{ v.kundennummer }}{% endif %}{% if v.wohnung and not wohnung_id %}{{ ' · ' if v.vertragsnummer or v.kundennummer }}{{ v.wohnung }}{% endif %}
       {% for z in v.zaehler %}<br><span title="{{ z.notiz }}">Zähler {{ z.bezeichnung or ZAEHLERARTEN[z.art] }}{% if z.nummer %} (Nr. {{ z.nummer }}){% endif %}{% if z.ausgebaut %} · ausgebaut{% endif %}</span>{% endfor %}
-      {% for a in v.unterlagen %}<br><a href="{{ url_for('ablage_anzeigen', aid=a.id) }}" target="_blank" title="Unterlage öffnen">{{ icon('klammer', 13) }} {{ a.titel }}</a>{% endfor %}
-      {% for b in v.belege %}<br><a href="{{ url_for('dokument_anzeigen', did=b.dokument_id) }}" target="_blank" title="Beleg der Buchung vom {{ b.datum|datum }}">{{ icon('klammer', 13) }} Beleg {{ b.jahr }}: {{ b.titel }}</a>{% endfor %}
+      {% for a in v.unterlagen %}<br><a href="{{ url_for('ablage_anzeigen', aid=a.id) }}" target="_blank" title="Unterlage öffnen"{{ a.mime|vorschau }}>{{ icon('klammer', 13) }} {{ a.titel }}</a>{% endfor %}
+      {% for b in v.belege %}<br><a href="{{ url_for('dokument_anzeigen', did=b.dokument_id) }}" target="_blank" title="Beleg der Buchung vom {{ b.datum|datum }}"{{ b.mime|vorschau }}>{{ icon('klammer', 13) }} Beleg {{ b.jahr }}: {{ b.titel }}</a>{% endfor %}
       {% if v.unterlagen_andere %}<br><a class="leise" href="{{ request.base_url }}?reiter=vertraege&vertrag={{ v.id }}#vertrag-formular" title="Im Vertragsformular unter „Unterlagen“ alle ansehen und das Jahr ändern">+ {{ v.unterlagen_andere }} Unterlage{{ 'n' if v.unterlagen_andere > 1 }} anderer Jahre</a>{% endif %}
       {% if v.zaehler_verbrauch is not none %}<br>Verbrauch {{ jahr }} laut Zähler: {{ v.zaehler_verbrauch|num(0) }} {{ EINHEITEN[v.zaehler[0].art] }}{% endif %}
       {% if v.notiz %}<br><span class="notiz">{{ v.notiz }}</span>{% endif %}</small></td>

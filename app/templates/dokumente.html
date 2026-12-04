@@ -75,7 +75,7 @@
   <tbody>
   {% for d in treffer %}
   {% if bearbeiten == d.schluessel and d.darf %}
-  <tr class="in-bearbeitung">
+  <tr class="in-bearbeitung" id="d-{{ d.schluessel }}">
     <td><input name="titel" form="b{{ loop.index }}" value="{{ d.titel }}" required></td>
     <td colspan="2"><textarea name="notiz" form="b{{ loop.index }}" rows="2" placeholder="Kommentar">{{ d.notiz }}</textarea></td>
     <td>{{ d.wohnung or '–' }}</td>
@@ -87,14 +87,14 @@
     <td class="zahl">{{ d.datum|datum }}</td>
     <td class="aktionen">
       <form id="b{{ loop.index }}" method="post" action="{{ url_for('dokument_bearbeiten', typ=d.typ, did=d.id) }}" class="inline">
-        <input type="hidden" name="next" value="{{ request.full_path|replace('bearbeiten=' ~ d.schluessel, '') }}">
+        <input type="hidden" name="next" value="{{ request.full_path|replace('bearbeiten=' ~ d.schluessel, '') }}#d-{{ d.schluessel }}">
         <button class="btn-icon" title="Speichern">{{ icon('save', 16) }}</button></form>
-      <a class="btn-icon" href="{{ request.full_path|replace('bearbeiten=' ~ d.schluessel, '') }}" title="Abbrechen">{{ icon('x', 16) }}</a>
+      <a class="btn-icon" href="{{ request.full_path|replace('bearbeiten=' ~ d.schluessel, '') }}#d-{{ d.schluessel }}" title="Abbrechen">{{ icon('x', 16) }}</a>
     </td>
   </tr>
   {% else %}
-  <tr>
-    <td><a href="{{ d.link }}" target="_blank">{{ icon('file', 15) }} {{ d.titel }}</a>
+  <tr id="d-{{ d.schluessel }}">
+    <td><a href="{{ d.link }}" target="_blank"{{ d.mime|vorschau }}>{{ icon('file', 15) }} {{ d.titel }}</a>
       {% if d.titel not in d.dateiname %}<br><small class="leise">{{ d.dateiname }}</small>{% endif %}</td>
     <td class="notiz leise">{{ d.notiz }}</td>
     <td>{{ d.immobilie }}{% if d.archiviert %} <span class="marke">Archiv</span>{% endif %}</td>
@@ -103,7 +103,7 @@
     <td>{{ d.jahr or '' }}</td>
     <td class="zahl">{{ d.datum|datum }}{% if d.von %}<br><small class="leise">{{ d.von }}</small>{% endif %}</td>
     <td class="aktionen">
-      {% if d.darf %}<a class="btn-icon" href="{{ url_for('dokumente_uebersicht', **dict(request.args.to_dict(), bearbeiten=d.schluessel)) }}" title="Bearbeiten">{{ icon('edit', 16) }}</a>{% endif %}
+      {% if d.darf %}<a class="btn-icon" href="{{ url_for('dokumente_uebersicht', **dict(request.args.to_dict(), bearbeiten=d.schluessel)) }}#d-{{ d.schluessel }}" title="Bearbeiten">{{ icon('edit', 16) }}</a>{% endif %}
       <a class="btn-icon" href="{{ d.link }}?download=1" title="Herunterladen">{{ icon('download', 16) }}</a>
       {% if d.darf %}{{ loeschen(d.loeschen_url, d.loeschen_frage) }}{% endif %}
     </td>

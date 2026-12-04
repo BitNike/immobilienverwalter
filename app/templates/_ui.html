@@ -331,7 +331,7 @@ onsubmit="var o = {{ vorhanden|tojson|forceescape }}[this.kostenart_id.value]; r
   {% for d in dokumente %}
   <tr>
     <td class="leise">{{ icon('folder', 15) }} {% if d.bereich == 'vermieter' %}Vermieter{% elif d.bereich == 'mieterordner' %}Mieter / {{ d.mv_ordner }}{% else %}Mieter{% endif %}</td>
-    <td><a href="{{ url_for('dokument_anzeigen', did=d.id) }}" target="_blank">{{ icon('file', 15) }} {{ d.titel }}</a>
+    <td><a href="{{ url_for('dokument_anzeigen', did=d.id) }}" target="_blank"{{ d.mime|vorschau }}>{{ icon('file', 15) }} {{ d.titel }}</a>
       {% if d.notiz %}<br><small class="leise notiz">{{ d.notiz }}</small>{% endif %}</td>
     <td>{{ d.kostenart or '' }}</td>
     <td class="zahl leise">{{ [(d.groesse / 1024)|round|int, 1]|max }} KB</td>
@@ -355,7 +355,7 @@ onsubmit="var o = {{ vorhanden|tojson|forceescape }}[this.kostenart_id.value]; r
     {% for a in eintraege %}
     <tr>
       <td class="jahr-spalte leise">{{ a.jahr or '' }}</td>
-      <td><a href="{{ url_for('ablage_anzeigen', aid=a.id) }}" target="_blank">{{ icon('file', 15) }} {{ a.titel }}</a>
+      <td><a href="{{ url_for('ablage_anzeigen', aid=a.id) }}" target="_blank"{{ a.mime|vorschau }}>{{ icon('file', 15) }} {{ a.titel }}</a>
         {% if a.notiz %}<br><small class="leise notiz">{{ a.notiz }}</small>{% endif %}</td>
       <td class="leise">{% if a.wohnung and not wid %}{{ a.wohnung }}{% endif %}{% if a.intern %} <span class="marke">nur Admin</span>{% endif %}</td>
       <td class="zahl leise">{{ [(a.groesse / 1024)|round|int, 1]|max }} KB</td>

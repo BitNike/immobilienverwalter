@@ -72,7 +72,7 @@ def _gemeinsam(d):
                                                                          "benutzername": d["benutzername"] or ""}),
             "immobilie_id": d["immobilie_id"], "immobilie": d["immobilie"], "archiviert": d["archiviert"],
             "wohnung_id": d["wid"], "wohnung": d["wohnung"] or "", "dateiname": os.path.basename(d["pfad"]),
-            "groesse": d["groesse"],
+            "groesse": d["groesse"], "mime": d["mime"],
             "darf": wohnung_bearbeitbar({"eigentuemer_id": d["eigentuemer_id"]}) if d["wid"] else ist_admin()}
 
 

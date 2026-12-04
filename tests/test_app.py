@@ -920,6 +920,9 @@ def test_gesamter_ablauf():
     assert dbcon.execute("SELECT intern FROM ablage WHERE id = ?", (doppelt,)).fetchone()[0] == 1
     html = ok(c.get("/dokumente")).get_data(as_text=True)
     assert f'action="/ablage/{doppelt}/loeschen"' in html and 'action="/dokumente/1/loeschen"' in html
+    # Anker je Zeile (Stift springt nicht nach oben) und Vorschau beim Überfahren
+    assert f'<tr id="d-ablage-{doppelt}">' in html and 'data-vorschau="pdf"' in html
+    assert f'bearbeiten=ablage-{doppelt}#d-ablage-{doppelt}"' in html
     post(c, f"/ablage/{doppelt}/loeschen")
     assert not dbcon.execute("SELECT 1 FROM ablage WHERE id = ?", (doppelt,)).fetchone()
     # neue Ablage-Kategorie direkt beim Hochladen; gleichnamige wird wiederverwendet; volle Kategorie nicht löschbar
