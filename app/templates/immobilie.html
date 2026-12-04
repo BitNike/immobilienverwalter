@@ -179,9 +179,11 @@
     {% endif %}
     {# Ohne Filter nur die neuesten 15 zeigen, der Rest lässt sich aufklappen (beim Bearbeiten alle) #}
     {% set kappen = buchungen|length > 15 and buchungen|length == alle_buchungen|length and not bb %}
+    {% set liste_args = request.args.to_dict() %}{% set _ = liste_args.pop('buchung', None) %}{% set _ = liste_args.pop('beleg', None) %}{% set _ = liste_args.pop('neu', None) %}
+    {% set _ = liste_args.update({'reiter': 'buchungen'}) %}
     {% for b in buchungen %}
     {% if ist_admin and bb == b.id %}
-    <tr class="in-bearbeitung">
+    <tr class="in-bearbeitung" id="b-{{ b.id }}">
       {{ buchung_felder('b%d' % b.id, b, kostenarten, BEZAHLT) }}
       <td class="aktionen">{{ beleg_knopf('b%d' % b.id, b) }}
         {% set vu = vertrag_unterlagen.get(b.kostenart_id, []) %}{% set bj = belege_jahr|rejectattr('id', 'equalto', b.dokument_id)|list %}
@@ -192,12 +194,13 @@
         </select>{% endif %}
         <form id="b{{ b.id }}" method="post" action="{{ url_for('buchung_speichern', bid=b.id) }}" enctype="multipart/form-data" class="inline"
           onsubmit="return jahrPruefen(this, {{ b.jahr }})"><input type="hidden" name="buchungsjahr">
+          <input type="hidden" name="zurueck" value="{{ url_for('immobilie', iid=immo.id, **liste_args) }}">
           <button class="btn-icon" title="Speichern">{{ icon('save', 16) }}</button></form>
-        <a class="btn-icon" href="{{ url_for('immobilie', iid=immo.id, reiter='buchungen') }}" title="Abbrechen">{{ icon('x', 16) }}</a>
+        <a class="btn-icon" href="{{ url_for('immobilie', iid=immo.id, **liste_args) }}#b-{{ b.id }}" title="Abbrechen">{{ icon('x', 16) }}</a>
       </td>
     </tr>
     {% else %}
-    <tr{% if kappen and loop.index > 15 %} class="weitere" hidden{% endif %}>
+    <tr{% if kappen and loop.index > 15 %} class="weitere" hidden{% endif %} id="b-{{ b.id }}">
       <td>{{ b.datum|datum(True) if b.datum else '–' }}{% if b.datum and b.datum[:4] != b.jahr|string %}<br>
         <small class="warnung" title="Belegdatum außerhalb des Abrechnungsjahres">nicht {{ b.jahr }}</small>{% if ist_admin %}<form method="post" action="{{ url_for('buchung_ins_datumsjahr', bid=b.id) }}" class="inline">
           <button class="link-knopf" title="Buchung ins Jahr {{ b.datum[:4] }} verschieben">→ {{ b.datum[:4] }}</button></form>{% endif %}{% endif %}</td>
@@ -215,9 +218,9 @@
       <td class="aktionen">{% if b.dokument_id %}{% if ist_admin %}<a class="btn-icon" href="{{ url_for('dokument_anzeigen', did=b.dokument_id) }}" target="_blank" title="Beleg ansehen">{{ icon('klammer', 16) }}</a>{% else %}<span class="leise" title="Beleg vorhanden">{{ icon('klammer', 16) }}</span>{% endif %}
         {% elif not b.hausgeld_eigentuemer_id %}<small class="warnung" title="Kein Beleg angehängt">fehlt</small>
           {% set vu = vertrag_unterlagen.get(b.kostenart_id, []) %}
-          {% if vu or belege_jahr %}<br><a class="klein-link" href="{{ url_for('immobilie', iid=immo.id, reiter='buchungen', buchung=b.id, beleg=('a%d' % vu[0].id) if vu|length == 1 else None) }}" title="Einen vorhandenen Beleg (z. B. ein Bescheid für mehrere Kosten) oder eine Unterlage des Vertrags verwenden">{{ 'aus Vertrag' if vu else 'zuordnen' }}</a>{% endif %}{% endif %}
+          {% if vu or belege_jahr %}<br><a class="klein-link" href="{{ url_for('immobilie', iid=immo.id, **dict(liste_args, buchung=b.id, beleg=('a%d' % vu[0].id) if vu|length == 1 else None)) }}#b-{{ b.id }}" title="Einen vorhandenen Beleg (z. B. ein Bescheid für mehrere Kosten) oder eine Unterlage des Vertrags verwenden">{{ 'aus Vertrag' if vu else 'zuordnen' }}</a>{% endif %}{% endif %}
         {% if ist_admin %}
-        <a class="btn-icon" href="{{ url_for('immobilie', iid=immo.id, reiter='buchungen', buchung=b.id) }}" title="Bearbeiten">{{ icon('edit', 16) }}</a>
+        <a class="btn-icon" href="{{ url_for('immobilie', iid=immo.id, **dict(liste_args, buchung=b.id)) }}#b-{{ b.id }}" title="Bearbeiten">{{ icon('edit', 16) }}</a>
         {{ loeschen(url_for('buchung_loeschen', bid=b.id), 'Buchung „%s“ löschen? Ein angehängter Beleg bleibt unter Dokumente erhalten.' % b.text) }}
         {% endif %}
       </td>
@@ -392,11 +395,27 @@
       <small class="leise">{% if kasse.letzte %}{{ kasse.letzte.summe|eur }}, {{ kasse.letzte.anzahl }} Auslage{{ 'n' if kasse.letzte.anzahl != 1 }}{% else %}noch keine{% endif %}</small></div>
   </div>
 
-  <h3>Offene Auslagen {{ info("Alle noch nicht erstatteten Auslagen, auch aus früheren Jahren. Neue Auslage: oberste Zeile ausfüllen und mit Enter oder der Diskette speichern; sie landet als Buchung im Abrechnungsjahr und wird umgelegt. Bearbeiten über den Stift (führt in den Reiter Buchungen).") }}</h3>
+  <h3>Offene Auslagen {{ info("Alle noch nicht erstatteten Auslagen, auch aus früheren Jahren. Neue Auslage: „Auslage erfassen“ öffnen, ausfüllen und speichern; sie landet als Buchung im Abrechnungsjahr und wird umgelegt. Bearbeiten über den Stift (führt in den Reiter Buchungen).") }}</h3>
   {% set kv = kasse_vorlage %}
-  <form id="kneu" method="post" action="{{ url_for('buchung_neu', iid=immo.id) }}" enctype="multipart/form-data"
-    onsubmit="return jahrPruefen(this, {{ jahr }})"><input type="hidden" name="buchungsjahr">
-    <input type="hidden" name="reiter" value="kasse"><input type="hidden" name="art" value="ausgabe"><input type="hidden" name="bezahlt" value="bar"></form>
+  <details class="erfassen" {{ 'open' if request.args.get('neu') or not kasse.offen }}>
+    <summary class="btn">{{ icon('plus') }}<span>Auslage erfassen</span></summary>
+    <form id="kneu" method="post" action="{{ url_for('buchung_neu', iid=immo.id) }}" enctype="multipart/form-data"
+      onsubmit="return jahrPruefen(this, {{ jahr }})"><input type="hidden" name="buchungsjahr">
+      <input type="hidden" name="reiter" value="kasse"><input type="hidden" name="art" value="ausgabe"><input type="hidden" name="bezahlt" value="bar">
+      <div class="raster">
+        <label>Datum<input type="date" name="datum" value="{{ kv.datum or '' }}" required {{ 'autofocus' if request.args.get('neu') }}></label>
+        <label class="breit">Beschreibung<input name="text" placeholder="z. B. Drahtbürste, Benzin Rasenmäher" required></label>
+        <label>Kostenart{{ ziel_auswahl('kneu', {'ziel': kv.ziel}, kostenarten) }}</label>
+        {% if haeuser %}<label>Verteilen auf<select name="haus"><option value="">alle Häuser</option>
+          {% for h in haeuser %}<option value="{{ h }}">nur {{ h }}</option>{% endfor %}</select></label>{% endif %}
+        <label>Betrag (€)<input class="betrag" name="betrag" inputmode="decimal" required></label>
+        <label>Beleg (Foto oder PDF)<input type="file" name="beleg" accept=".pdf,image/*"></label>
+        <label class="breit">Kommentar<input name="notiz" placeholder="optional"></label>
+      </div>
+      <div class="knopfleiste">{{ speichern("Auslage speichern") }}
+        <small class="leise">Die Auslage wird als Buchung {{ jahr }} gespeichert und wie jede Buchung umgelegt.</small></div>
+    </form>
+  </details>
   <form id="kerst" method="post" action="{{ url_for('kasse_erstatten', iid=immo.id) }}"
     onsubmit="return confirm('Die angehakten Auslagen als erstattet eintragen?')"></form>
   <div class="tabelle">
@@ -404,18 +423,6 @@
     <thead><tr><th><input type="checkbox" checked title="Alle an- oder abwählen" onclick="document.querySelectorAll('input[form=kerst][name=auslage]').forEach(function (c) { c.checked = this.checked; }, this)"></th>
       <th>Datum</th><th>Beschreibung</th><th>Kostenart</th><th class="zahl">Betrag</th><th class="aktionen">Beleg</th></tr></thead>
     <tbody>
-    <tr class="eingabe">
-      <td></td>
-      <td><input type="date" name="datum" form="kneu" value="{{ kv.datum or '' }}" required {{ 'autofocus' if request.args.get('neu') }}></td>
-      <td><input name="text" form="kneu" placeholder="z. B. Drahtbürste, Benzin Rasenmäher" required>
-        <input name="notiz" class="kommentar" form="kneu" placeholder="Kommentar (optional)"></td>
-      <td>{{ ziel_auswahl('kneu', {'ziel': kv.ziel}, kostenarten) }}
-        {% if haeuser %}<select name="haus" form="kneu" class="haus-wahl"><option value="">alle Häuser</option>
-          {% for h in haeuser %}<option value="{{ h }}">nur {{ h }}</option>{% endfor %}</select>{% endif %}</td>
-      <td class="zahl"><input class="betrag" name="betrag" form="kneu" inputmode="decimal" required></td>
-      <td class="aktionen">{{ beleg_knopf('kneu', {}) }}
-        <button class="btn-icon" form="kneu" title="Auslage speichern">{{ icon('save', 16) }}</button></td>
-    </tr>
     {% for b in kasse.offen %}
     <tr>
       <td><input type="checkbox" name="auslage" value="{{ b.id }}" form="kerst" checked></td>
@@ -425,7 +432,7 @@
       <td class="zahl">{{ b.betrag|eur }}</td>
       <td class="aktionen">{% if b.dokument_id %}<a class="btn-icon" href="{{ url_for('dokument_anzeigen', did=b.dokument_id) }}" target="_blank" title="Beleg ansehen"{{ b.mime|vorschau }}>{{ icon('klammer', 16) }}</a>
         {% else %}<small class="warnung" title="Kein Beleg angehängt">fehlt</small>{% endif %}
-        <a class="btn-icon" href="{{ url_for('immobilie', iid=immo.id, reiter='buchungen', buchung=b.id, jahr=b.jahr if b.jahr != jahr else None) }}" title="Bearbeiten (Reiter Buchungen)">{{ icon('edit', 16) }}</a></td>
+        <a class="btn-icon" href="{{ url_for('immobilie', iid=immo.id, reiter='buchungen', buchung=b.id, jahr=b.jahr if b.jahr != jahr else None) }}#b-{{ b.id }}" title="Bearbeiten (Reiter Buchungen)">{{ icon('edit', 16) }}</a></td>
     </tr>
     {% else %}
     <tr><td colspan="6" class="leise">Keine offenen Auslagen – die Kasse steht auf null.</td></tr>

@@ -468,11 +468,20 @@ def test_gesamter_ablauf():
     def zeilen(params):
         html_ = ok(c.get(f"/immobilien/{hid}?reiter=buchungen&{params}")).get_data(as_text=True)
         tbody = html_.split("<tbody>")[1].split("</tbody>")[0]
-        return tbody.count("<tr>") + tbody.count('<tr class="weitere" hidden>') - tbody.count("Keine Buchung passt zum Filter")
+        return len(re.findall(r'<tr(?: class="weitere" hidden)? id="b-\d+">', tbody))
     assert zeilen("") == 25
     seite = ok(c.get(f"/immobilien/{hid}?reiter=buchungen")).get_data(as_text=True)
-    assert seite.count('<tr class="weitere" hidden>') == 10 and "Alle 25 Buchungen anzeigen (10 ältere)" in seite
+    assert seite.count('<tr class="weitere" hidden id="b-') == 10 and "Alle 25 Buchungen anzeigen (10 ältere)" in seite
     assert 'class="weitere"' not in ok(c.get(f"/immobilien/{hid}?reiter=buchungen&q=450")).get_data(as_text=True)
+    # Bearbeiten aus der Suche: Stift behält Suche und springt zur Zeile, Speichern führt dorthin zurück
+    bid_ = int(re.search(r'id="b-(\d+)"', seite.split("<tbody>")[1]).group(1))
+    gesucht = ok(c.get(f"/immobilien/{hid}?reiter=buchungen&q=450")).get_data(as_text=True)
+    stift = re.search(r'href="([^"]*buchung=(\d+)[^"]*#b-\2)" title="Bearbeiten"', gesucht)
+    assert stift and "q=450" in stift.group(1)
+    bearbeiten = ok(c.get(stift.group(1).replace("&amp;", "&").split("#")[0])).get_data(as_text=True)
+    zurueck = re.search(r'name="zurueck" value="([^"]+)"', bearbeiten).group(1).replace("&amp;", "&")
+    assert "q=450" in zurueck and "buchung=" not in zurueck and f'<tr class="in-bearbeitung" id="b-{stift.group(2)}">' in bearbeiten
+    assert bid_
     assert zeilen("eigentuemer=1") == 13 and zeilen(f"wohnung={w2}") == 13 and zeilen(f"wohnung={w4}") == 12
     assert zeilen("q=450") == 12 and zeilen("q=Januar") == 1 and zeilen("monat=1") == 3 and zeilen("ziel=hausgeld") == 25
     assert zeilen("ziel=ruecklage") == 0 and zeilen("ohne=1") == 0  # Hausgeld braucht keinen Beleg

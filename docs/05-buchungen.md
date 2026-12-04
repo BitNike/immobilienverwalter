@@ -38,7 +38,8 @@ Datums mit dem Knopf „nach <Jahr> holen“ an.
 Filter und Suche (Text oder exakter Betrag, Ziel, Art, Monat, Eigentümer, Wohnung, ohne Beleg) zeigen alle Treffer.
 Bei aktiver Suche steht über der Tabelle ein Kasten „Suchergebnis: n Treffer“ mit „Filter zurücksetzen“, der Suchbegriff
 ist in den Treffern gelb markiert, und die leere Eingabezeile ist ausgeblendet (neue Buchungen nach dem Zurücksetzen).
-Die Summen gelten immer für alle bzw. alle gefilterten Buchungen.
+Die Summen gelten immer für alle bzw. alle gefilterten Buchungen. Der Stift öffnet die Buchung an ihrer Stelle in der
+Liste; Suche und Filter bleiben beim Bearbeiten und nach dem Speichern erhalten.
 
 ## Hausmeisterkasse
 
@@ -48,8 +49,8 @@ Leuchtmittel …) und sich einmal im Jahr von der Gemeinschaft zurückholt.
 1. **Hausmeister festlegen:** Einstellungen → **Hausmeisterkasse**, je Immobilie den Hausmeister wählen. Er braucht keinen
    Zugang zur App: unter „Vermieter anlegen“ mit der Gruppe „Ohne Zugang“ anlegen, nur der Name ist Pflicht.
    Danach hat die Immobilie den Reiter **Hausmeisterkasse**.
-2. **Auslage erfassen:** im Reiter Hausmeisterkasse die oberste Zeile ausfüllen (Datum, Beschreibung, Kostenart, Betrag,
-   Beleg) oder im Reiter Buchungen bei „Bezahlt“ **Kasse** wählen. Die Auslage ist eine ganz normale Buchung und wird
+2. **Auslage erfassen:** im Reiter Hausmeisterkasse auf **„+ Auslage erfassen“** klicken und das Formular ausfüllen
+   (Datum, Beschreibung, Kostenart, Betrag, Beleg) oder im Reiter Buchungen bei „Bezahlt“ **Kasse** wählen. Die Auslage ist eine ganz normale Buchung und wird
    wie jede andere umgelegt.
 3. **Erstatten:** Der Reiter zeigt alle offenen Auslagen, auch aus dem Vorjahr, mit Summe. **„PDF der offenen
    Auslagen“** erzeugt die Erstattungsliste mit den Belegen als Anlage und Unterschriftsfeldern. Nach der Überweisung die

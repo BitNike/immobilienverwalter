@@ -113,7 +113,7 @@ table tr.betont td { font-weight: 600; }
   box-shadow: 0 6px 24px rgba(0, 0, 0, .18); pointer-events: none; }
 .vorschau iframe, .vorschau img { width: 100%; height: 100%; border: 0; object-fit: contain; display: block; }
 @media (hover: none), (max-width: 1000px) { .vorschau { display: none; } }
-tr[id^="d-"] { scroll-margin-top: 24px; }
+tr[id^="d-"], tr[id^="b-"] { scroll-margin-top: 120px; }
 .unterlage-jahr { display: flex; align-items: center; gap: 12px; }
 .unterlage-jahr select { width: auto; height: 32px; }
 .zahl { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -380,3 +380,11 @@ table.buchungen.kasse td:nth-child(6) { white-space: nowrap; padding-left: 4px; 
 .suchergebnis .btn { float: right; margin: 0 0 4px 12px; }
 .suchergebnis::after { content: ''; display: block; clear: both; }
 mark { background: #fff1a8; color: inherit; padding: 0 1px; }
+
+/* „+ … erfassen“: Eingabe aufklappbar und vom Inhalt abgesetzt (z. B. Hausmeisterkasse) */
+details.erfassen { margin: 0 0 18px; }
+details.erfassen > summary { list-style: none; display: inline-flex; cursor: pointer; }
+details.erfassen > summary::-webkit-details-marker { display: none; }
+details.erfassen[open] > summary { margin-bottom: 10px; }
+details.erfassen > form { padding: 14px 16px; background: var(--flaeche); border: 1px solid var(--linie); border-left: 3px solid var(--primaer); max-width: 900px; }
+details.erfassen select[name=ziel] { width: 100%; }

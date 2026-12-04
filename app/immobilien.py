@@ -887,7 +887,12 @@ def buchung_speichern(bid):
     if b["kosten_id"] and b["kosten_id"] != vals["kosten_id"]:
         kosten_aus_buchungen(b["kosten_id"])
     _jahr_hinweis(j)
-    return redirect(url_for("immobilie", iid=immo["id"], reiter=_buchung_reiter(), jahr=j if j != jahr() else None))
+    # zurück an dieselbe Stelle der Liste, mit Suche und Filter (Feld „zurueck“ aus der Bearbeiten-Zeile)
+    ziel = request.form.get("zurueck", "")
+    if j == jahr() and _buchung_reiter() == "buchungen" and ziel.startswith("/") and not ziel.startswith("//"):
+        return redirect(ziel.split("#")[0] + f"#b-{bid}")
+    return redirect(url_for("immobilie", iid=immo["id"], reiter=_buchung_reiter(), jahr=j if j != jahr() else None)
+                    + (f"#b-{bid}" if _buchung_reiter() == "buchungen" else ""))
 
 
 @app.post("/buchungen/<int:bid>/jahr")
