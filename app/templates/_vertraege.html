@@ -1,21 +1,40 @@
 {% from "_ui.html" import icon, info, loeschen, speichern %}
 
 {% macro vertrag_formular(v, ziel, seite, wohnung_id, kostenarten, ist_immobilie, zliste=none, ablage=[]) -%}
-<form method="post" action="{{ ziel }}" enctype="multipart/form-data">
+<form method="post" action="{{ ziel }}" enctype="multipart/form-data"{% if v.id and v.preis_frueher %} data-jahr="{{ jahr }}" onsubmit="return preisPruefen(this)"{% endif %}>
   <input type="hidden" name="seite" value="{{ seite }}">
   {% if wohnung_id %}<input type="hidden" name="wohnung_id" value="{{ wohnung_id }}">{% endif %}
+  {% if v.preis_id %}<input type="hidden" name="preis_id" value="{{ v.preis_id }}">{% endif %}
   <div class="raster">
     <label>Vertrag *<input name="art" value="{{ v.art or '' }}" list="vertragsarten" placeholder="z. B. Strom (Allgemeinstrom)" required></label>
     <label>Anbieter<input name="anbieter" value="{{ v.anbieter or '' }}" placeholder="z. B. Stadtwerke"></label>
     <label>Vertragsnummer<input name="vertragsnummer" value="{{ v.vertragsnummer or '' }}"></label>
     <label>Kundennummer<input name="kundennummer" value="{{ v.kundennummer or '' }}"></label>
-    <label><span>Betrag (€) {{ info("Der vertraglich vereinbarte Preis. Er bucht noch nichts: Gebucht wird im Reiter Buchungen nach Rechnung bzw. Kontoauszug.\n\nMit einer Kostenart zeigt die Vertragsliste, was im Jahr gebucht ist, und bietet „Dauerauftrag anlegen“ an.") }}</span><input class="betrag" name="betrag" inputmode="decimal" value="{{ v.betrag|num if v.betrag else '' }}"></label>
+    <label><span>Betrag (€){% if v.id %} {{ jahr }}{% endif %} {{ info("Der vertraglich vereinbarte Preis" ~ (", der " ~ jahr ~ " gilt" if v.id else "") ~ ". Er bucht noch nichts: Gebucht wird im Reiter Buchungen nach Rechnung bzw. Kontoauszug.\n\nMit einer Kostenart zeigt die Vertragsliste, was im Jahr gebucht ist, und bietet „Dauerauftrag anlegen“ an.") }}</span><input class="betrag" name="betrag" inputmode="decimal" value="{{ v.betrag|num if v.betrag else '' }}"></label>
     <label>Zahlweise<select name="zahlweise">{% for z, (t, _, _) in ZAHLWEISEN.items() %}<option value="{{ z }}" {{ 'selected' if (v.zahlweise or 'monatlich') == z }}>{{ t }}</option>{% endfor %}</select></label>
+    {% if v.id %}
+    <label><span>Neuer Preis ab {{ info("Preis erhöht (z. B. neuer Jahresbeitrag der Versicherung)? Den neuen Betrag eintragen und hier das Datum, ab dem er gilt. Der bisherige Preis bleibt für frühere Jahre erhalten. Das gilt auch für Arbeits- und Grundpreis.\n\nLeer lassen = den Preis korrigieren, der " ~ jahr ~ " gilt. Ältere Preise bearbeitest du, indem du oben das Jahr umschaltest.") }}</span><input type="date" name="preis_ab"></label>
+    {% endif %}
     {% if ist_immobilie %}
     <label><span>Kostenart {{ info("Verbindet den Vertrag mit den Buchungen dieser Kostenart: Die Liste zeigt dann, was im Jahr gebucht ist, und bietet „Dauerauftrag anlegen“ an.") }}</span><select name="kostenart_id"><option value="">– keine –</option>
       {% for k in kostenarten %}<option value="{{ k.id }}" {{ 'selected' if v.kostenart_id == k.id }}>{{ k.name }}</option>{% endfor %}</select></label>
     {% endif %}
   </div>
+  {% if v.preise and v.preise|length > 1 %}
+  <details>
+    <summary>Preisverlauf ({{ v.preise|length }} Preise)</summary>
+    <table class="schmal">
+      <thead><tr><th>gilt ab</th><th class="zahl">Betrag</th><th class="zahl">Arbeitspreis</th><th class="zahl">Grundpreis</th><th>löschen</th></tr></thead>
+      <tbody>{% for p in v.preise %}
+      <tr{% if p.id == v.preis_id %} class="betont" title="gilt {{ jahr }}, steht oben im Formular"{% endif %}>
+        <td>{{ p.ab|datum(True) if p.ab else 'Beginn' }}</td><td class="zahl">{{ p.betrag|eur }}</td>
+        <td class="zahl">{{ p.arbeitspreis|num ~ ' ct' if p.arbeitspreis is not none else '–' }}</td>
+        <td class="zahl">{{ p.grundpreis|eur if p.grundpreis is not none else '–' }}</td>
+        <td><label class="haken"><input type="checkbox" name="preis_loeschen" value="{{ p.id }}"></label></td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </details>
+  {% endif %}
   <fieldset><legend>Laufzeit {{ info("Vertragsende: Ende der ersten Laufzeit (Mindestlaufzeit). Leer = ein Jahr nach Beginn.\nVerlängerung: um wie viel sich der Vertrag ohne Kündigung verlängert.\nKündigungsfrist: so lange vor dem Vertragsende muss die Kündigung beim Anbieter sein.\n\nDaraus berechnet die App den nächsten Termin, zu dem du kündigen musst, und erinnert dich rechtzeitig per Mail.") }}</legend>
   <div class="raster">
     <label>Beginn<input type="date" name="beginn" value="{{ v.beginn or '' }}"></label>
@@ -41,7 +60,12 @@
   </fieldset>
   {% endif %}
   <fieldset><legend>Unterlagen {{ info("Vertrag, Preisblatt, Kündigungsbestätigung … als PDF oder Foto. Die Dateien landen in der Ablage unter „Verträge & Versicherungen“ und sind mit diesem Vertrag verbunden. Wird der Vertrag gelöscht, bleiben sie in der Ablage.") }}</legend>
+    <div class="raster">
     <label>Dateien anhängen<input type="file" name="unterlagen_neu" multiple accept=".pdf,image/*"></label>
+    <label><span>gilt für {{ info("Jahresunterlagen (Beitragsrechnung, Preisblatt) gehören zu einem Jahr und erscheinen in der Vertragsliste nur in diesem Jahr. Police und Bedingungen gelten für alle Jahre.") }}</span>
+      <select name="unterlagen_jahr"><option value="">alle Jahre</option>
+        {% for y in range(jahr - 1, jahr + 2) %}<option value="{{ y }}" {{ 'selected' if v.id and y == jahr }}>{{ y }}</option>{% endfor %}</select></label>
+    </div>
     {% if v.ohne_beleg %}
     <label><span>Auch als Beleg für {{ info("Die erste angehängte Datei kommt zusätzlich als Beleg an diese Buchung, z. B. die jährliche Beitragsrechnung. So musst du sie nicht noch einmal bei den Buchungen hochladen. Angeboten werden die Buchungen dieser Kostenart im Jahr " ~ jahr ~ " ohne Beleg.") }}</span>
       <select name="beleg_buchung"><option value="">– nur beim Vertrag –</option>
@@ -53,8 +77,14 @@
     <details {{ 'open' if v.id and auswahl|selectattr('vertrag_id', 'equalto', v.id)|list }}>
       <summary>Vorhandene Dokumente aus der Ablage verbinden ({{ auswahl|length }})</summary>
       {% for a in auswahl|sort(attribute='titel') %}
-      <label class="haken"><input type="checkbox" name="unterlagen" value="{{ a.id }}" {{ 'checked' if v.id and a.vertrag_id == v.id }}>
+      {% if v.id and a.vertrag_id == v.id %}
+      <div class="unterlage-jahr"><label class="haken"><input type="checkbox" name="unterlagen" value="{{ a.id }}" checked> {{ a.titel }}</label>
+        <select name="unterlagen_jahr_{{ a.id }}" title="Jahr der Unterlage"><option value="">alle Jahre</option>
+          {% for y in (range(jahr - 2, jahr + 3)|list + ([a.jahr] if a.jahr else []))|unique|sort %}<option value="{{ y }}" {{ 'selected' if a.jahr == y }}>{{ y }}</option>{% endfor %}</select></div>
+      {% else %}
+      <label class="haken"><input type="checkbox" name="unterlagen" value="{{ a.id }}">
         {{ a.titel }}{% if a.jahr %} <span class="leise">({{ a.jahr }})</span>{% endif %}</label>
+      {% endif %}
       {% endfor %}
     </details>
     {% endif %}
@@ -78,9 +108,23 @@
 {% set vbb = request.args.get('vertrag')|int %}
 {% set zliste = (zaehler if wohnung_id else hauptzaehler) or [] %}
 <datalist id="vertragsarten">{% for a in VERTRAGSARTEN %}<option value="{{ a }}">{% endfor %}</datalist>
+<script>
+// Preis geändert, ohne „Neuer Preis ab“? Gilt der angezeigte Preis schon in früheren Jahren, nachfragen,
+// damit eine Erhöhung nicht rückwirkend die Vorjahre ändert.
+function preisPruefen(f) {
+  if (f.preis_ab.value) return true;
+  var geaendert = ['betrag', 'arbeitspreis', 'grundpreis'].some(function (n) {
+    return f[n] && f[n].value !== f[n].defaultValue; });
+  var j = f.dataset.jahr;
+  if (geaendert && confirm('Gilt der geänderte Preis ab dem 01.01.' + j + '?\n\nOK = neuer Preis ab 01.01.' + j +
+      ', frühere Jahre behalten den bisherigen Preis.\nAbbrechen = bisherigen Preis korrigieren (gilt dann auch für frühere Jahre).'))
+    f.preis_ab.value = j + '-01-01';
+  return true;
+}
+</script>
 <div class="kennzahlen">
   <div><span>Laufende Verträge</span><strong>{{ vk.anzahl }}</strong><small class="leise">ohne beendete</small></div>
-  <div><span>Kosten pro Jahr</span><strong>{{ vk.jahr|eur }}</strong><small class="leise">aus Betrag und Zahlweise</small></div>
+  <div><span>Kosten {{ jahr }}</span><strong>{{ vk.jahr|eur }}</strong><small class="leise">aus Preis und Zahlweise</small></div>
   <div class="{{ 'betont' if vk.naechste }}"><span>Nächste Kündigungsfrist</span>
     <strong>{{ vk.naechste.termin.kuendigen_bis|datum(True) if vk.naechste else '–' }}</strong>
     <small class="leise">{% if vk.naechste %}{{ vk.naechste.art }}{% if vk.naechste.anbieter %} · {{ vk.naechste.anbieter }}{% endif %}{% else %}keine anstehend{% endif %}</small></div>
@@ -99,9 +143,12 @@
       {% for z in v.zaehler %}<br><span title="{{ z.notiz }}">Zähler {{ z.bezeichnung or ZAEHLERARTEN[z.art] }}{% if z.nummer %} (Nr. {{ z.nummer }}){% endif %}{% if z.ausgebaut %} · ausgebaut{% endif %}</span>{% endfor %}
       {% for a in v.unterlagen %}<br><a href="{{ url_for('ablage_anzeigen', aid=a.id) }}" target="_blank" title="Unterlage öffnen">{{ icon('klammer', 13) }} {{ a.titel }}</a>{% endfor %}
       {% for b in v.belege %}<br><a href="{{ url_for('dokument_anzeigen', did=b.dokument_id) }}" target="_blank" title="Beleg der Buchung vom {{ b.datum|datum }}">{{ icon('klammer', 13) }} Beleg {{ b.jahr }}: {{ b.titel }}</a>{% endfor %}
+      {% if v.unterlagen_andere %}<br><a class="leise" href="{{ request.base_url }}?reiter=vertraege&vertrag={{ v.id }}#vertrag-formular" title="Im Vertragsformular unter „Unterlagen“ alle ansehen und das Jahr ändern">+ {{ v.unterlagen_andere }} Unterlage{{ 'n' if v.unterlagen_andere > 1 }} anderer Jahre</a>{% endif %}
       {% if v.zaehler_verbrauch is not none %}<br>Verbrauch {{ jahr }} laut Zähler: {{ v.zaehler_verbrauch|num(0) }} {{ EINHEITEN[v.zaehler[0].art] }}{% endif %}
       {% if v.notiz %}<br><span class="notiz">{{ v.notiz }}</span>{% endif %}</small></td>
     <td class="zahl">{{ v.betrag|eur }}<br><small class="leise">{{ ZAHLWEISEN[v.zahlweise][0] }}{% if ZAHLWEISEN[v.zahlweise][1] > 1 %} · {{ v.jahr|eur }}/Jahr{% endif %}</small>
+      {% if v.preis_vorher %}<br><small class="leise">seit {{ v.preis_ab|datum(True) }}, vorher {{ v.preis_vorher.betrag|eur }}</small>{% endif %}
+      {% for p in v.preis_kuenftig %}<br><small class="leise">ab {{ p.ab|datum(True) }}: {{ p.betrag|eur }}</small>{% endfor %}
       {% if v.tarif is not none %}<br><small class="leise" title="Verbrauch × Arbeitspreis + 12 × Grundpreis">Tarif: {{ v.tarif|eur }}/Jahr</small>{% endif %}
       {% if v.gebucht is not none and t.status != 'beendet' %}
         {% if v.gebucht %}<br><small class="leise" title="Buchungen {{ jahr }} mit der Kostenart {{ v.kostenart }}">gebucht {{ jahr }}: {{ v.gebucht|eur }}</small>

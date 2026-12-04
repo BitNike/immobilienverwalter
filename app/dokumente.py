@@ -3,9 +3,9 @@ import os
 
 from flask import g, redirect, render_template, request, url_for
 
-from core import ablage_kategorien, app, exe, ist_admin, person_name, rows, wohnung_bearbeitbar
+from core import ablage_kategorien, app, exe, ist_admin, person_name, row, rows, wohnung_bearbeitbar
 from db import _natuerlich_schluessel
-from immobilien import _ablage_laden, _dokument_laden
+from immobilien import _ablage_laden, _dokument_laden, ablage_speichern
 
 SPALTEN = {"titel": "Dokument", "notiz": "Kommentar", "immobilie": "Immobilie", "wohnung": "Mietobjekt",
            "art": "Art", "jahr": "Jahr", "datum": "Hochgeladen am"}
@@ -22,10 +22,13 @@ def _alle_dokumente():
                      LEFT JOIN wohnung w ON w.id = COALESCE(d.wohnung_id, m.wohnung_id)
                      LEFT JOIN kostenart ka ON ka.id = d.kostenart_id
                      LEFT JOIN benutzer b ON b.id = d.hochgeladen_von""")
+    an_buchungen = {r["dokument_id"]: r["n"] for r in
+                    rows("SELECT dokument_id, COUNT(*) AS n FROM buchung WHERE dokument_id IS NOT NULL GROUP BY dokument_id")}
     ablage = rows("""SELECT a.*, a.wohnung_id AS wid, i.name AS immobilie, i.archiviert, w.bezeichnung AS wohnung,
-                            w.eigentuemer_id, b.vorname, b.name AS b_name, b.benutzername
+                            w.eigentuemer_id, v.art AS vertrag, b.vorname, b.name AS b_name, b.benutzername
                      FROM ablage a JOIN immobilie i ON i.id = a.immobilie_id
                      LEFT JOIN wohnung w ON w.id = a.wohnung_id
+                     LEFT JOIN vertrag v ON v.id = a.vertrag_id
                      LEFT JOIN benutzer b ON b.id = a.hochgeladen_von""")
     admin = ist_admin()
     if not admin:
@@ -42,15 +45,25 @@ def _alle_dokumente():
         ort = d["mv_ordner"] if d["bereich"] == "mieterordner" else ABLAGEORT.get(d["bereich"], "")
         erg.append({**_gemeinsam(d), "typ": "beleg", "art_schluessel": "belege",
                     "art": " · ".join(x for x in (f"Beleg {d['jahr']}", ort, d["kostenart"]) if x),
-                    "link": url_for("dokument_anzeigen", did=d["id"])})
+                    "link": url_for("dokument_anzeigen", did=d["id"]),
+                    "loeschen_frage": _frage(d["titel"], f"Das Dokument ist Beleg von {an_buchungen[d['id']]} Buchung(en); dort "
+                                             "steht danach wieder „fehlt“." if d["id"] in an_buchungen else ""),
+                    "loeschen_url": url_for("dokument_loeschen", did=d["id"])})
     for a in ablage:
         if not admin and (a["intern"] or not (a["wid"] in eigene_w if a["wid"] else a["immobilie_id"] in eigene_i)):
             continue
         erg.append({**_gemeinsam(a), "typ": "ablage", "art_schluessel": a["kategorie"],
                     "art": f"Ablage · {kategorien.get(a['kategorie'], a['kategorie'])}",
                     "kategorie": a["kategorie"], "intern": a["intern"],
-                    "link": url_for("ablage_anzeigen", aid=a["id"])})
+                    "link": url_for("ablage_anzeigen", aid=a["id"]),
+                    "loeschen_frage": _frage(a["titel"], f"Es ist mit dem Vertrag „{a['vertrag']}“ verbunden."
+                                             if a["vertrag"] else ""),
+                    "loeschen_url": url_for("ablage_loeschen", aid=a["id"])})
     return erg
+
+
+def _frage(titel, zusatz):
+    return f"„{titel}“ endgültig löschen? Die Datei wird entfernt." + (f"\n\n{zusatz}" if zusatz else "")
 
 
 def _gemeinsam(d):
@@ -112,7 +125,32 @@ def dokumente_uebersicht():
                                   **{k: f"Ablage · {t}" for k, t in ablage_kategorien().items()}},
                            absteigend=absteigend, sortier_link=sortier_link, filter_aktiv=any(
                                a.get(k) for k in ("q", "immobilie", "wohnung", "art", "jahr")),
-                           bearbeiten=a.get("bearbeiten", ""))
+                           bearbeiten=a.get("bearbeiten", ""), upload_ziele=_upload_ziele(),
+                           upload_vorwahl=f"w{wohnung}" if wohnung else (f"i{immobilie}" if immobilie else ""))
+
+
+def _upload_ziele():
+    """Wohin der Benutzer in die Ablage hochladen darf: (Wert, Text) – Admin alle aktiven Immobilien und Mietobjekte,
+    sonst die Mietobjekte, die er bearbeiten darf."""
+    erg = []
+    for i in rows("SELECT id, name FROM immobilie WHERE archiviert = 0 ORDER BY name COLLATE NATUERLICH"):
+        if ist_admin():
+            erg.append((f"i{i['id']}", f"{i['name']} – ganze Immobilie"))
+        for w in rows("SELECT * FROM wohnung WHERE immobilie_id = ? ORDER BY bezeichnung COLLATE NATUERLICH", (i["id"],)):
+            if wohnung_bearbeitbar(w):
+                erg.append((f"w{w['id']}", f"{i['name']} – {w['bezeichnung']}"))
+    return erg
+
+
+@app.post("/dokumente/hochladen")
+def dokumente_hochladen():
+    ziel = request.form.get("ziel", "")
+    if ziel not in {z for z, _ in _upload_ziele()}:
+        raise ValueError("Bitte wählen, zu welcher Immobilie bzw. welchem Mietobjekt die Dateien gehören.")
+    if ziel.startswith("w"):
+        w = row("SELECT * FROM wohnung WHERE id = ?", (int(ziel[1:]),))
+        return ablage_speichern(w["immobilie_id"], w["id"])
+    return ablage_speichern(int(ziel[1:]), None)
 
 
 @app.post("/dokumente/<typ>/<int:did>/bearbeiten")
@@ -132,6 +170,8 @@ def dokument_bearbeiten(typ, did):
         jahr = int(f["jahr"]) if f.get("jahr", "").strip() else None
         exe("UPDATE ablage SET titel = ?, notiz = ?, kategorie = ?, jahr = ? WHERE id = ?",
             (titel, f.get("notiz", "").strip(), kategorie, jahr, did))
+        if ist_admin() and "intern_feld" in f:  # Haken „nur für Administrator“ (nur der Admin sieht ihn)
+            exe("UPDATE ablage SET intern = ? WHERE id = ?", (1 if f.get("intern") else 0, did))
     else:
         raise ValueError("Unbekannte Dokumentart.")
     ziel = f.get("next", "")

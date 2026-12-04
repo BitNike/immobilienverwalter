@@ -12,6 +12,35 @@ Web-App im Docker-Container für Vermieter: Immobilien, Mietobjekte, Mieter, Zä
 
 📖 **[Handbuch](docs/README.md)**: Anleitung zu allen Funktionen, mit einem durchgerechneten WEG-Beispiel.
 
+## Einblick
+
+Alle Bilder stammen aus einer Demo mit erfundenen Daten.
+
+![Abrechnung eines Mietobjekts mit Mieterwechsel und Leerstand](docs/bilder/03-wohnung-abrechnung.png)
+
+<details>
+<summary><b>Weitere Bilder</b></summary>
+
+**Immobilie mit Gebäudekosten und Umlageschlüssel**
+![Immobilie mit Gebäudekosten](docs/bilder/01-immobilie-gebaeudekosten.png)
+
+**Buchungen mit Belegen**
+![Buchungen mit Belegen](docs/bilder/02-buchungen-belege.png)
+
+**Betriebskostenabrechnung als PDF mit GiroCode**
+![Betriebskostenabrechnung als PDF](docs/bilder/04-abrechnung-brief.png)
+
+**Verträge mit Kündigungsfristen**
+![Verträge mit Kündigungsfristen](docs/bilder/05-vertraege-fristen.png)
+
+**Mietkonto mit Teilzahlungen und Rückstand**
+![Mietkonto](docs/bilder/06-mietkonto.png)
+
+**Mietkonto als PDF**
+![Mietkonto als PDF](docs/bilder/07-mietkonto-druck.png)
+
+</details>
+
 ## Installation
 
 ### Mit dem fertigen Image (empfohlen)
@@ -60,7 +89,7 @@ Ausführlich im **[Handbuch](docs/README.md)**.
   Kosten der Wohnung „über die WEG“ oder „vom Eigentümer direkt“ bezahlt (z. B. Müll, Grundsteuer),
   **Erhaltungsrücklage** als Kontoblatt mit Kontoständen.
 - **Zähler** für Wasser, Strom, Gas und Wärme mit Ablesungen und Zählertausch; Wasser nach Verbrauch verteilen.
-- **Verträge** mit Kündigungsterminen, Preisgarantie, Zählern und Unterlagen, Abgleich mit den Buchungen,
+- **Verträge** mit Kündigungsterminen, Preisgarantie, Preisverlauf (Beitragsanpassungen je Jahr), Zählern und Unterlagen, Abgleich mit den Buchungen,
   jährliche Rechnung beim Vertrag hochladen und zugleich als Beleg der Buchung verwenden;
   **Erinnerungen per E-Mail**.
 - **Prüfliste „Bitte prüfen“** vor dem Export: fehlende MEA, ungespeicherte Vorauszahlungen, doppelte Kosten,

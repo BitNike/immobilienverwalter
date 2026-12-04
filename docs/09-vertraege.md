@@ -5,11 +5,14 @@
 Reiter **Verträge** bei der Immobilie (pflegt der Administrator) und beim Mietobjekt (wer das Mietobjekt bearbeiten darf).
 Beispiele: Strom für den Flur, Gebäudeversicherung, Wartung der Heizung, Hausmeister.
 
+![Verträge mit Kündigungsfristen (Demo-Daten)](bilder/05-vertraege-fristen.png)
+
 | Feld | Hinweis |
 |---|---|
 | Vertrag, Anbieter, Kontakt, Vertragsnummer, Kundennummer | |
 | Kostenart | ordnet den Vertrag einer Kostenart zu |
-| Betrag, Zahlweise | für die Kosten im Jahr |
+| Betrag, Zahlweise | Preis, der im angezeigten Jahr gilt; daraus die Kosten im Jahr |
+| Neuer Preis ab | nur beim Bearbeiten: Datum, ab dem ein geänderter Preis gilt (siehe unten) |
 | Beginn, Vertragsende (erste Laufzeit), Verlängerung, Kündigungsfrist, Gekündigt zum | daraus berechnet die App den **nächsten Kündigungstermin** |
 | Preisgarantie bis | |
 | Tarif | optional: Arbeitspreis, Grundpreis, Verbrauch |
@@ -28,6 +31,11 @@ Kostenart („Beleg 2026: …“, die letzten drei) auch dann, wenn du sie bei d
 Beispiel Gebäudeversicherung: Police und Bedingungen einmal beim Vertrag, die Beitragsrechnung jedes Jahr beim Vertrag
 mit „Auch als Beleg für“ oder direkt an der Buchung.
 
+**Unterlagen je Jahr:** Beim Anhängen wählst du unter **„gilt für“** ein Jahr oder „alle Jahre“. Die Vertragsliste zeigt
+nur Unterlagen ohne Jahr (Police, Bedingungen) und die des angezeigten Jahres, dazu nur die Belege dieses Jahres.
+Alles andere steht als „+ n Unterlagen anderer Jahre“ darunter. Im Vertragsformular unter „Vorhandene Dokumente“ lässt
+sich das Jahr bereits verbundener Unterlagen nachträglich ändern (auch in der Dokumentenübersicht).
+
 **Vertrag und Buchungen:** Der Betrag im Vertrag ist der vereinbarte Preis, er bucht noch nichts.
 Gebucht wird im Reiter Buchungen nach Rechnung bzw. Kontoauszug, denn die tatsächlichen Beträge weichen oft ab
 (Beitragsanpassung, Nachzahlung). Hat ein Vertrag der Immobilie eine **Kostenart**, zeigt die Liste unter den Kosten:
@@ -38,6 +46,23 @@ Gebucht wird im Reiter Buchungen nach Rechnung bzw. Kontoauszug, denn die tatsä
   fürs angezeigte Jahr an, den du im Reiter Buchungen prüfst und buchst
 
 Ohne Kostenart steht dort „ohne Kostenart“, dann ist der Vertrag nicht mit den Buchungen verbunden.
+
+**Preis ändert sich (Beitragsanpassung):** Der Vertrag läuft weiter, du musst ihn nicht kündigen und neu anlegen.
+Jeder Vertrag hat einen Preisverlauf. Beispiel Gebäudeversicherung, 2025: 1.250,00 €, ab 2026: 1.300,00 €:
+
+1. Jahr 2026 wählen, beim Vertrag auf den Stift klicken.
+2. Bei **Betrag** 1.300 eintragen, bei **Neuer Preis ab** den 01.01.2026.
+3. Speichern. 2025 zeigt weiter 1.250,00 €, 2026 zeigt 1.300,00 € mit dem Zusatz „seit 01.01.26, vorher 1.250,00 €“.
+
+Ohne Datum ändert „Betrag“ den Preis, der im angezeigten Jahr gilt (Tippfehler korrigieren). Gilt dieser Preis auch
+schon in früheren Jahren, fragt die App nach: **OK** = neuer Preis ab 01.01. des angezeigten Jahres,
+**Abbrechen** = Korrektur (gilt dann auch für die früheren Jahre). Arbeits- und Grundpreis gehören mit zum Preis.
+Unter **Preisverlauf** im Formular siehst du alle Preise und kannst einzelne löschen. Ein bereits bekannter künftiger
+Preis steht in der Liste als „ab 01.01.27: …“.
+
+Ändert sich der Preis mitten im Jahr, rechnet die Kennzahl „Kosten <Jahr>“ anteilig nach Monaten, und
+„Dauerauftrag anlegen“ legt je Preis einen Dauerauftrag an (z. B. Januar bis Juni zu 100 €, Juli bis Dezember zu 120 €).
+Die Abrechnung selbst ändert sich dadurch nicht, sie rechnet immer mit den Buchungen des Jahres.
 
 ## Mietverträge
 

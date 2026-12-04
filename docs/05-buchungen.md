@@ -4,6 +4,8 @@ Gebäudekosten erfasst du im Reiter **Buchungen** der Immobilie: eine Zeile je R
 Die App zählt die Buchungen je Kostenart zusammen und verteilt die Summe nach dem Umlageschlüssel.
 Das ist keine Buchhaltung: Die Kontobewegungen selbst stehen auf den Kontoauszügen.
 
+![Reiter Buchungen mit Belegen (Demo-Daten)](bilder/02-buchungen-belege.png)
+
 ## Eine Buchung erfassen
 
 | Feld | Hinweis |

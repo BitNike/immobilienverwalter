@@ -16,6 +16,8 @@ Reiter **Stammdaten** (nur Administrator):
 Unten in den Stammdaten kannst du die Immobilie **archivieren** (ausgeblendet, über „Archiv“ links unten wiederherstellbar)
 oder **löschen** (mit allen Mietobjekten; hochgeladene Dateien bleiben im Dokumentenordner).
 
+![Übersicht einer Immobilie mit Gebäudekosten und Umlageschlüssel (Demo-Daten)](bilder/01-immobilie-gebaeudekosten.png)
+
 ## Mietobjekt
 
 Reiter **Stammdaten**:

@@ -1760,9 +1760,15 @@ def ablage_sichtbar(iid, wohnung_id=None):
 
 @app.post("/immobilien/<int:iid>/ablage")
 def ablage_hochladen(iid):
+    f = request.form
+    return ablage_speichern(iid, int(f["wohnung_id"]) if f.get("wohnung_id") else None)
+
+
+def ablage_speichern(iid, wid):
+    """Dateien aus dem Formular (dateien, kategorie, titel, jahr, notiz, intern) in die Ablage der Immobilie bzw. des
+    Mietobjekts legen – vom Reiter Dokumente und von der Dokumentenübersicht aus."""
     immo = row("SELECT * FROM immobilie WHERE id = ?", (iid,))
     f = request.form
-    wid = int(f["wohnung_id"]) if f.get("wohnung_id") else None
     if wid:
         w = wohnung_laden(wid, bearbeiten=True)
         if w["immobilie_id"] != iid:

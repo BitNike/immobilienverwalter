@@ -21,5 +21,11 @@ Es gibt zwei Arten von Dokumenten:
 Das **Ordner-Symbol** oben rechts öffnet die zentrale Übersicht: alle Belege und Ablage-Dokumente,
 durchsuchbar (Titel, Kommentar, Dateiname) und filterbar nach Immobilie, Mietobjekt, Art bzw. Kategorie und Jahr.
 Ein Klick auf einen Spaltenkopf sortiert. Über den Stift änderst du Titel, Kommentar sowie bei der Ablage Kategorie und Jahr.
+Unter **„In die Ablage hochladen“** lädst du Unterlagen direkt hier hoch: Bei „Gehört zu“ wählst du die Immobilie
+(ganze Immobilie) oder ein Mietobjekt, dazu Kategorie, Jahr und Kommentar. Ist oben im Filter eine Immobilie bzw. ein
+Mietobjekt gewählt, ist das vorbelegt. Abrechnungsbelege hängst du weiter bei den Buchungen an.
+Beim Stift kann der Administrator zusätzlich „nur für Administrator“ ein- oder ausschalten.
+Der Papierkorb löscht ein Dokument samt Datei, z. B. wenn es doppelt hochgeladen wurde. Die Rückfrage nennt, ob es noch
+an Buchungen (als Beleg) oder an einem Vertrag hängt.
 
 Jeder sieht hier nur, was er auch auf den Einzelseiten sehen darf.

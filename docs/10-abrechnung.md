@@ -42,5 +42,7 @@ Zwei Seiten nach DIN 5008 für Fensterumschläge (Falz- und Lochmarken):
 2. Zahlungsaufforderung bzw. Gutschrift, Kontodaten mit **GiroCode** (zum Abscannen in der Banking-App),
    Hinweis auf die Belegeinsicht, Liste der Anlagen, bei der Eigentümer-Abrechnung Rücklage und Kontostände.
 
+![Betriebskostenabrechnung als PDF mit GiroCode (Demo-Daten)](bilder/04-abrechnung-brief.png)
+
 Unter **Einstellungen → Logo & Brief** stellst du Logo, Fußzeile „Erstellt mit Immobilienverwalter“ und die Lage des
 Anschriftfelds ein. Die Anschrift lässt sich verschieben, falls sie im Umschlag nicht genau im Fenster sitzt.

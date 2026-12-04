@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icon, speichern %}
+{% from "_ui.html" import icon, info, loeschen, speichern %}
 {% block title %}Dokumente{% endblock %}
 {% block content %}
 <div class="kopf">
   <div>
     <h1>Dokumente</h1>
-    <p class="leise">Abrechnungsbelege und Ablage aller Immobilien. Hochladen kannst du bei der jeweiligen Immobilie bzw. dem Mietobjekt.</p>
+    <p class="leise">Abrechnungsbelege und Ablage aller Immobilien. {{ info("Unterlagen wie Protokolle, Pläne oder Verträge lädst du hier unter „In die Ablage hochladen“ hoch. Abrechnungsbelege gehören zu einer Buchung und werden im Reiter Buchungen der Immobilie angehängt.\n\nStift = Titel, Kommentar, Kategorie, Jahr ändern. Papierkorb = Dokument samt Datei löschen.") }}</p>
   </div>
 </div>
 
@@ -40,6 +40,28 @@
   {% if filter_aktiv %}<a class="btn hell" href="{{ url_for('dokumente_uebersicht') }}">{{ icon('x') }}<span>Filter zurücksetzen</span></a>{% endif %}
 </form>
 
+{% if upload_ziele %}
+<details class="block" {{ 'open' if not anzahl }}>
+  <summary>{{ icon('upload') }} In die Ablage hochladen</summary>
+  <form method="post" action="{{ url_for('dokumente_hochladen') }}" enctype="multipart/form-data">
+    <div class="raster">
+      <label class="breit">Dateien (PDF, JPG, PNG, auch mehrere)<input type="file" name="dateien" accept=".pdf,.jpg,.jpeg,.png" multiple required></label>
+      <label>Gehört zu<select name="ziel" required><option value="">– bitte wählen –</option>
+        {% for z, t in upload_ziele %}<option value="{{ z }}" {{ 'selected' if z == upload_vorwahl }}>{{ t }}</option>{% endfor %}</select></label>
+      <label>Kategorie<select name="kategorie" {% if ist_admin %}onchange="this.form.querySelector('.neue-kategorie').hidden = this.value !== 'neu'"{% endif %}>
+        {% for k, t in ablage_kategorien().items() %}<option value="{{ k }}" {{ 'selected' if request.args.get('art') == k }}>{{ t }}</option>{% endfor %}
+        {% if ist_admin %}<option value="neu">+ Neue Kategorie …</option>{% endif %}</select></label>
+      {% if ist_admin %}<label class="neue-kategorie" hidden>Name der neuen Kategorie<input name="neue_kategorie" placeholder="z. B. Energieausweis"></label>{% endif %}
+      <label>Titel<input name="titel" placeholder="leer = Dateiname"><small>nur bei einer einzelnen Datei</small></label>
+      <label>Jahr<input type="number" name="jahr" min="1900" max="2200" placeholder="optional" value="{{ request.args.get('jahr', '') }}"></label>
+      <label class="breit">Kommentar<textarea name="notiz" rows="1" placeholder="optional"></textarea></label>
+    </div>
+    {% if ist_admin %}<label class="haken"><input type="checkbox" name="intern"> nur für Administrator sichtbar</label>{% endif %}
+    <button class="btn">{{ icon('upload') }}<span>Hochladen</span></button>
+  </form>
+</details>
+{% endif %}
+
 <p class="leise">{{ treffer|length }} von {{ anzahl }} Dokument{{ 'en' if anzahl != 1 }}</p>
 {% if treffer %}
 <div class="tabelle">
@@ -57,7 +79,10 @@
     <td><input name="titel" form="b{{ loop.index }}" value="{{ d.titel }}" required></td>
     <td colspan="2"><textarea name="notiz" form="b{{ loop.index }}" rows="2" placeholder="Kommentar">{{ d.notiz }}</textarea></td>
     <td>{{ d.wohnung or '–' }}</td>
-    <td>{% if d.typ == 'ablage' %}<select name="kategorie" form="b{{ loop.index }}">{% for k, t in ablage_kategorien().items() %}<option value="{{ k }}" {{ 'selected' if k == d.kategorie }}>{{ t }}</option>{% endfor %}</select>{% else %}{{ d.art }}{% endif %}</td>
+    <td>{% if d.typ == 'ablage' %}<select name="kategorie" form="b{{ loop.index }}">{% for k, t in ablage_kategorien().items() %}<option value="{{ k }}" {{ 'selected' if k == d.kategorie }}>{{ t }}</option>{% endfor %}</select>
+      {% if ist_admin %}<input type="hidden" name="intern_feld" value="1" form="b{{ loop.index }}">
+      <label class="haken"><input type="checkbox" name="intern" form="b{{ loop.index }}" {{ 'checked' if d.intern }}> nur für Administrator</label>{% endif %}
+      {% else %}{{ d.art }}{% endif %}</td>
     <td>{% if d.typ == 'ablage' %}<input type="number" name="jahr" form="b{{ loop.index }}" value="{{ d.jahr or '' }}" min="1900" max="2200" style="width: 90px">{% else %}{{ d.jahr }}{% endif %}</td>
     <td class="zahl">{{ d.datum|datum }}</td>
     <td class="aktionen">
@@ -78,8 +103,9 @@
     <td>{{ d.jahr or '' }}</td>
     <td class="zahl">{{ d.datum|datum }}{% if d.von %}<br><small class="leise">{{ d.von }}</small>{% endif %}</td>
     <td class="aktionen">
-      {% if d.darf %}<a class="btn-icon" href="{{ url_for('dokumente_uebersicht', **dict(request.args.to_dict(), bearbeiten=d.schluessel)) }}" title="Titel und Kommentar bearbeiten">{{ icon('edit', 16) }}</a>{% endif %}
+      {% if d.darf %}<a class="btn-icon" href="{{ url_for('dokumente_uebersicht', **dict(request.args.to_dict(), bearbeiten=d.schluessel)) }}" title="Bearbeiten">{{ icon('edit', 16) }}</a>{% endif %}
       <a class="btn-icon" href="{{ d.link }}?download=1" title="Herunterladen">{{ icon('download', 16) }}</a>
+      {% if d.darf %}{{ loeschen(d.loeschen_url, d.loeschen_frage) }}{% endif %}
     </td>
   </tr>
   {% endif %}

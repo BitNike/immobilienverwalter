@@ -82,6 +82,69 @@ def jahresbetrag(v):
     return rund((v["betrag"] or 0) * ZAHLWEISEN.get(v["zahlweise"], ZAHLWEISEN["monatlich"])[1])
 
 
+# ---------- Preisverlauf ----------
+
+def preise(vid):
+    """Preise eines Vertrags, älteste zuerst (ab NULL = von Beginn an)."""
+    return rows("SELECT * FROM vertrag_preis WHERE vertrag_id = ? ORDER BY ab IS NOT NULL, ab, id", (vid,))
+
+
+def preis_am(liste, tag):
+    """Preis, der am Tag (ISO-Text) gilt; liegt der Tag vor allen Preisen, der älteste."""
+    gueltig = [p for p in liste if not p["ab"] or p["ab"] <= tag]
+    return gueltig[-1] if gueltig else (liste[0] if liste else None)
+
+
+def jahresbetrag_im_jahr(v, liste, j):
+    """Kosten im Jahr j aus Zahlweise und Preisverlauf; ändert sich der Preis im Jahr, anteilig nach Monaten."""
+    n = ZAHLWEISEN.get(v["zahlweise"], ZAHLWEISEN["monatlich"])[1]
+    if not liste:
+        return jahresbetrag(v)
+    return rund(sum((preis_am(liste, f"{j}-{m:02d}-01")["betrag"] or 0) * n / 12 for m in range(1, 13)))
+
+
+def _preis_sync(vid):
+    """Neuesten Preis in die Vertragszeile schreiben (Erinnerungsmail, Rückweg auf ältere Versionen)."""
+    p = preise(vid)[-1]
+    exe("UPDATE vertrag SET betrag = ?, arbeitspreis = ?, grundpreis = ? WHERE id = ?",
+        (p["betrag"], p["arbeitspreis"], p["grundpreis"], vid))
+
+
+def _preis_speichern(vid, vals):
+    """Betrag/Arbeitspreis/Grundpreis aus dem Formular: mit „preis_ab“ als neuer Preis ab diesem Datum (gleiches Datum
+    = überschreiben), sonst Korrektur des angezeigten Preises („preis_id“). Haken „preis_loeschen“ entfernt Preise."""
+    f = request.form
+    werte = (vals["betrag"], vals["arbeitspreis"], vals["grundpreis"])
+    liste = preise(vid)
+    ids = {p["id"] for p in liste}
+    loeschen = {int(x) for x in f.getlist("preis_loeschen") if x.isdigit()} & ids
+    ab = f.get("preis_ab") or None
+    if ab and not parse_date(ab):
+        raise ValueError("Bitte ein gültiges Datum für „Neuer Preis ab“ angeben.")
+    if ids and not ab and not ids - loeschen:
+        raise ValueError("Ein Vertrag braucht mindestens einen Preis – bitte nicht alle Preise löschen.")
+    for pid in loeschen:
+        exe("DELETE FROM vertrag_preis WHERE id = ?", (pid,))
+    liste = [p for p in liste if p["id"] not in loeschen]
+    if ab:
+        gleich = next((p for p in liste if p["ab"] == ab), None)
+        if gleich:
+            exe("UPDATE vertrag_preis SET betrag = ?, arbeitspreis = ?, grundpreis = ? WHERE id = ?", (*werte, gleich["id"]))
+        else:
+            exe("INSERT INTO vertrag_preis (vertrag_id, ab, betrag, arbeitspreis, grundpreis) VALUES (?, ?, ?, ?, ?)",
+                (vid, ab, *werte))
+    else:
+        pid = int(f["preis_id"]) if f.get("preis_id", "").isdigit() else None
+        if pid is None and liste:  # ohne Angabe: der Preis, der im angezeigten Jahr gilt
+            pid = preis_am(liste, f"{jahr()}-12-31")["id"]
+        if pid in ids and pid not in loeschen:
+            exe("UPDATE vertrag_preis SET betrag = ?, arbeitspreis = ?, grundpreis = ? WHERE id = ?", (*werte, pid))
+        elif not liste:  # neuer Vertrag (oder Bestand ohne Preis)
+            exe("INSERT INTO vertrag_preis (vertrag_id, ab, betrag, arbeitspreis, grundpreis) VALUES (?, NULL, ?, ?, ?)",
+                (vid, *werte))
+    _preis_sync(vid)
+
+
 def vertraege(iid, wid=None, heute=None, nur_sichtbare=True, j=None):
     """Verträge einer Immobilie (wid=None: alle, auch die der Mietobjekte) bzw. eines Mietobjekts, mit Termin und
     verbundenen Zählern (mit Jahr j zusätzlich deren Verbrauch im Jahr)."""
@@ -100,7 +163,21 @@ def vertraege(iid, wid=None, heute=None, nur_sichtbare=True, j=None):
     for v in erg:
         v["termin"] = termin(v["beginn"], v["ablauf"], v["verlaengerung"], v["frist"], v["gekuendigt_zum"], heute, tage)
         v["preis"] = stichtag(v["preisgarantie_bis"], heute, tage)
-        v["jahr"] = jahresbetrag(v)
+        # Preis des angezeigten Jahres (Stand 31.12.; ohne Jahr: heute), dazu Vorgänger und bekannte künftige Preise
+        liste = v["preise"] = preise(v["id"])
+        stand = preis_am(liste, f"{j}-12-31" if j else heute.isoformat())
+        v["preis_id"] = v["preis_ab"] = v["preis_vorher"] = None
+        v["preis_kuenftig"], v["preis_frueher"] = [], False
+        if stand:
+            v.update(betrag=stand["betrag"], arbeitspreis=stand["arbeitspreis"], grundpreis=stand["grundpreis"],
+                     preis_id=stand["id"], preis_ab=stand["ab"])
+            i = next(k for k, p in enumerate(liste) if p["id"] == stand["id"])
+            if stand["ab"] and stand["ab"][:4] == str(j or heute.year) and i > 0:
+                v["preis_vorher"] = liste[i - 1]
+            v["preis_kuenftig"] = liste[i + 1:]
+            # gilt der angezeigte Preis auch schon in früheren Jahren? Dann fragt das Formular bei einer Änderung nach
+            v["preis_frueher"] = bool(j) and (stand["ab"] or v["beginn"] or "0000") < f"{j}-01-01"
+        v["jahr"] = jahresbetrag_im_jahr(v, liste, j) if j else jahresbetrag(v)
         v["aktiv"] = v["termin"]["status"] not in ("beendet",)
         v["tarif"] = rund(v["verbrauch"] * v["arbeitspreis"] / 100 + (v["grundpreis"] or 0) * 12) \
             if v["verbrauch"] is not None and v["arbeitspreis"] is not None else None
@@ -123,13 +200,18 @@ def vertraege(iid, wid=None, heute=None, nur_sichtbare=True, j=None):
         # Belege der Buchungen dieser Kostenart (nur Admin, wie bei den Buchungen) und Buchungen des Jahres ohne Beleg
         v["belege"] = v["ohne_beleg"] = []
         if nur_sichtbare and ist_admin() and not v["wohnung_id"] and v["kostenart_id"]:
+            # mit Jahr nur die Belege dieses Jahres, sonst die letzten drei
             v["belege"] = rows("SELECT b.jahr, b.datum, d.id AS dokument_id, d.titel FROM buchung b "
                                "JOIN dokument d ON d.id = b.dokument_id WHERE b.immobilie_id = ? AND b.kostenart_id = ? "
-                               "ORDER BY b.jahr DESC, b.datum DESC, b.id DESC LIMIT 3", (iid, v["kostenart_id"]))
+                               + ("AND b.jahr = ? " if j else "") + "ORDER BY b.jahr DESC, b.datum DESC, b.id DESC LIMIT "
+                               + ("20" if j else "3"), (iid, v["kostenart_id"], *([j] if j else [])))
             if j:
                 v["ohne_beleg"] = buchungen_ohne_beleg(iid, v["kostenart_id"], j)
-        v["unterlagen"] = rows("SELECT * FROM ablage WHERE vertrag_id = ?" + ("" if ist_admin() else " AND intern = 0")
-                               + " ORDER BY titel COLLATE NATUERLICH", (v["id"],)) if nur_sichtbare else []
+        alle = rows("SELECT * FROM ablage WHERE vertrag_id = ?" + ("" if ist_admin() else " AND intern = 0")
+                    + " ORDER BY titel COLLATE NATUERLICH", (v["id"],)) if nur_sichtbare else []
+        # Unterlagen ohne Jahr (Police, Bedingungen) immer, sonst nur die des angezeigten Jahres
+        v["unterlagen"] = [a for a in alle if not j or not a["jahr"] or a["jahr"] == j]
+        v["unterlagen_andere"] = len(alle) - len(v["unterlagen"])
     return erg
 
 
@@ -211,6 +293,12 @@ def _zurueck(v):
     return redirect(url_for("immobilie", iid=v["immobilie_id"], reiter="vertraege"))
 
 
+def _jahr_feld(name):
+    """Jahr aus einem Formularfeld; leer oder ungültig = None (gilt für alle Jahre)."""
+    w = request.form.get(name, "").strip()
+    return int(w) if w.isdigit() and 1990 <= int(w) <= 2200 else None
+
+
 def _unterlagen_speichern(vid, iid, wid, art, kostenart_id=None):
     """Hochgeladene Dateien als Ablage-Einträge (Kategorie „Verträge & Versicherungen“) mit dem Vertrag verbinden;
     angehakte vorhandene Ablage-Einträge zuordnen, abgewählte lösen (sie bleiben in der Ablage). Mit „beleg_buchung“
@@ -225,6 +313,8 @@ def _unterlagen_speichern(vid, iid, wid, art, kostenart_id=None):
         for aid in passend:
             if aid in gewaehlt:
                 exe("UPDATE ablage SET vertrag_id = ? WHERE id = ?", (vid, aid))
+                if f"unterlagen_jahr_{aid}" in f:  # Jahr der Unterlage (leer = alle Jahre)
+                    exe("UPDATE ablage SET jahr = ? WHERE id = ?", (_jahr_feld(f"unterlagen_jahr_{aid}"), aid))
             else:
                 exe("UPDATE ablage SET vertrag_id = NULL WHERE id = ? AND vertrag_id = ?", (aid, vid))
     dateiliste = [d for d in request.files.getlist("unterlagen_neu") if d and d.filename]
@@ -242,11 +332,13 @@ def _unterlagen_speichern(vid, iid, wid, art, kostenart_id=None):
                       (int(f["beleg_buchung"]), iid, kostenart_id))
         if not buchung:
             raise ValueError("Die gewählte Buchung passt nicht zu diesem Vertrag oder hat schon einen Beleg.")
+    neu_jahr = _jahr_feld("unterlagen_jahr")
     for d in dateiliste:
         pfad, mime, groesse = dateien.dokument_speichern(d, os.path.join(*ordner))
         exe("INSERT INTO ablage (immobilie_id, wohnung_id, kategorie, titel, notiz, pfad, mime, groesse, hochgeladen_von, "
-            "vertrag_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (iid, wid, kategorie, os.path.splitext(d.filename)[0], f"Vertrag: {art}", pfad, mime, groesse, g.user["id"], vid))
+            "vertrag_id, jahr) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (iid, wid, kategorie, os.path.splitext(d.filename)[0], f"Vertrag: {art}", pfad, mime, groesse, g.user["id"], vid,
+             neu_jahr))
         if buchung:
             d.stream.seek(0)
             pfad, mime, groesse = dateien.dokument_speichern(d, os.path.join(immo["ordner"], str(buchung["jahr"]), "Vermieter"))
@@ -284,6 +376,7 @@ def vertrag_neu(iid):
     vals = _werte()
     vid = exe(f"INSERT INTO vertrag (immobilie_id, wohnung_id, {', '.join(vals)}) VALUES (?, ?, {', '.join('?' * len(vals))})",
               [iid, wid, *vals.values()])
+    _preis_speichern(vid, vals)
     _zaehler_setzen(vid, iid, wid)
     n = _unterlagen_speichern(vid, iid, wid, vals["art"], vals.get("kostenart_id"))
     flash(f"Vertrag „{vals['art']}“ angelegt." + (f" {n} Unterlage(n) in der Ablage gespeichert." if n else ""))
@@ -296,6 +389,7 @@ def vertrag_speichern(vid):
     _recht(v["immobilie_id"], v["wohnung_id"])
     vals = _werte()
     exe(f"UPDATE vertrag SET {', '.join(k + ' = ?' for k in vals)} WHERE id = ?", [*vals.values(), vid])
+    _preis_speichern(vid, vals)
     _zaehler_setzen(vid, v["immobilie_id"], v["wohnung_id"])
     n = _unterlagen_speichern(vid, v["immobilie_id"], v["wohnung_id"], vals["art"], vals.get("kostenart_id"))
     if n:
@@ -315,11 +409,13 @@ def vertrag_loeschen(vid):
 @app.post("/vertraege/<int:vid>/dauerauftrag")
 @admin_noetig
 def vertrag_dauerauftrag(vid):
-    """Dauerauftrag fürs angezeigte Jahr aus dem Vertrag anlegen – nur ein Vorschlag, gebucht wird bei den Buchungen."""
+    """Dauerauftrag fürs angezeigte Jahr aus dem Vertrag anlegen – nur ein Vorschlag, gebucht wird bei den Buchungen.
+    Ändert sich der Preis im Jahr, entsteht je Preis ein Dauerauftrag; die Termine bleiben im ursprünglichen Rhythmus."""
     v = row("SELECT * FROM vertrag WHERE id = ?", (vid,))
     j = jahr()
-    rhythmus = ZAHLWEISEN.get(v["zahlweise"], ZAHLWEISEN["monatlich"])[2]
-    if v["wohnung_id"] or not v["kostenart_id"] or not rhythmus or not v["betrag"]:
+    zw = ZAHLWEISEN.get(v["zahlweise"], ZAHLWEISEN["monatlich"])
+    rhythmus, liste = zw[2], preise(vid)
+    if v["wohnung_id"] or not v["kostenart_id"] or not rhythmus or not any(p["betrag"] for p in liste):
         raise ValueError("Ein Dauerauftrag geht nur für Verträge der Immobilie mit Kostenart, Betrag und "
                          "regelmäßiger Zahlweise.")
     von = max(parse_date(v["beginn"]) or date(j, 1, 1), date(j, 1, 1))
@@ -327,12 +423,32 @@ def vertrag_dauerauftrag(vid):
     bis = min(ende, date(j, 12, 31)) if ende else date(j, 12, 31)
     if von.year != j or bis < von:
         raise ValueError(f"Der Vertrag läuft {j} nicht.")
+    termine, k = [], 0
+    while (d := plus_monate(von, k * 12 // zw[1])) <= bis:
+        termine.append(d)
+        k += 1
+    gruppen = []  # [(Preis, [Termine])], aufeinanderfolgende Termine mit demselben Preis
+    for d in termine:
+        p = preis_am(liste, d.isoformat())
+        if gruppen and gruppen[-1][0]["id"] == p["id"]:
+            gruppen[-1][1].append(d)
+        else:
+            gruppen.append((p, [d]))
     text = " · ".join(x for x in (v["art"], v["anbieter"]) if x)
-    exe("INSERT INTO dauerauftrag (immobilie_id, jahr, text, art, kostenart_id, betrag, rhythmus, von, bis, notiz) "
-        "VALUES (?, ?, ?, 'ausgabe', ?, ?, ?, ?, ?, ?)",
-        (v["immobilie_id"], j, text, v["kostenart_id"], v["betrag"], rhythmus, von.isoformat(), bis.isoformat(),
-         f"aus Vertrag {v['vertragsnummer']}".strip()))
-    flash(f"Dauerauftrag „{text}“ für {j} angelegt – bitte bei den Buchungen prüfen und buchen.")
+    notiz = f"aus Vertrag {v['vertragsnummer']}".strip()
+    for i, (p, ds) in enumerate(gruppen):
+        if not p["betrag"]:
+            continue
+        exe("INSERT INTO dauerauftrag (immobilie_id, jahr, text, art, kostenart_id, betrag, rhythmus, von, bis, notiz) "
+            "VALUES (?, ?, ?, 'ausgabe', ?, ?, ?, ?, ?, ?)",
+            (v["immobilie_id"], j, text, v["kostenart_id"], p["betrag"], rhythmus, ds[0].isoformat(),
+             (bis if i == len(gruppen) - 1 else ds[-1]).isoformat(),
+             notiz + (f", Preis ab {parse_date(p['ab']):%d.%m.%Y}" if len(gruppen) > 1 and p["ab"] else "")))
+    if len(gruppen) > 1:
+        flash(f"{len(gruppen)} Daueraufträge „{text}“ für {j} angelegt, weil sich der Preis im Jahr ändert – "
+              "bitte bei den Buchungen prüfen und buchen.")
+    else:
+        flash(f"Dauerauftrag „{text}“ für {j} angelegt – bitte bei den Buchungen prüfen und buchen.")
     return redirect(url_for("immobilie", iid=v["immobilie_id"], reiter="buchungen") + "#dauerauftraege")
 
 

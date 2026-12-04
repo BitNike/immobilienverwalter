@@ -107,6 +107,9 @@ tfoot th, tfoot td { border-bottom: none; border-top: 1px solid var(--text); fon
 table.kompakt td { padding: 3px 6px; font-size: 14px; }
 table.schmal { width: auto; }
 table.schmal th { font-weight: normal; color: var(--leise); padding-right: 24px; }
+table tr.betont td { font-weight: 600; }
+.unterlage-jahr { display: flex; align-items: center; gap: 12px; }
+.unterlage-jahr select { width: auto; height: 32px; }
 .zahl { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .aktionen { text-align: right; white-space: nowrap; }
 .aktionen > * { margin-left: 6px; }

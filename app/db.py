@@ -374,6 +374,20 @@ MIGRATIONEN = [
     """
     ALTER TABLE mietverhaeltnis ADD COLUMN kaution REAL NOT NULL DEFAULT 0;
     """,
+    # 25: Preisverlauf je Vertrag (Beitrag steigt jährlich, der Vertrag läuft weiter). ab NULL = von Beginn an.
+    #     vertrag.betrag/arbeitspreis/grundpreis bleiben als neuester Preis stehen (Rückweg auf 0.33 möglich).
+    """
+    CREATE TABLE vertrag_preis (
+        id INTEGER PRIMARY KEY,
+        vertrag_id INTEGER NOT NULL REFERENCES vertrag(id) ON DELETE CASCADE,
+        ab TEXT,
+        betrag REAL NOT NULL DEFAULT 0,
+        arbeitspreis REAL,
+        grundpreis REAL
+    );
+    INSERT INTO vertrag_preis (vertrag_id, ab, betrag, arbeitspreis, grundpreis)
+        SELECT id, NULL, betrag, arbeitspreis, grundpreis FROM vertrag;
+    """,
 ]
 
 # Vorbelegte Kostenarten (Name, Nr. § 2 BetrKV, umlagefähig, Standardschlüssel)

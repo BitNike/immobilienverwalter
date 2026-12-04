@@ -26,6 +26,8 @@ Die Vorauszahlung ist zunächst nur aus dem Monatsbetrag **vorgeschlagen**. Prü
 
 ## Kosten der Wohnung
 
+![Abrechnung eines Mietobjekts mit Mieterwechsel und Leerstand (Demo-Daten)](bilder/03-wohnung-abrechnung.png)
+
 Manche Kosten betreffen nur ein Mietobjekt, z. B. Grundsteuer, Müllgebühr oder die Heizkostenabrechnung des Messdienstes.
 Du erfasst sie im Reiter **Abrechnung** unter der Kostenaufstellung:
 
@@ -52,6 +54,8 @@ Die Kostenaufstellung zeigt sie mit dem Zusatz „Gebäudekosten der Immobilie�
 Für die Nebenkostenabrechnung brauchst du das Mietkonto nicht. Es hilft, wenn Mieter **Miete und Nebenkosten in einer
 Summe** überweisen und du den Überblick über **Rückstände** behalten oder sie belegen musst, z. B. gegenüber einem Anwalt.
 
+![Mietkonto mit Teilzahlungen und Rückstand (Demo-Daten)](bilder/06-mietkonto.png)
+
 Mietobjekt → Reiter **Mietkonto**, je Mieter und Jahr:
 
 | Spalte | Inhalt |
@@ -77,6 +81,8 @@ So funktioniert es:
   dort zusätzlich ein Hinweis auf § 543 BGB (fristlose Kündigung). Vorher bitte rechtlich beraten lassen.
 - **Ansicht** und **PDF** erzeugen eine Aufstellung für das gewählte Jahr, **„PDF seit …“** über alle Jahre seit Beginn des
   Kontos: Monat, Soll, Zahlung mit Datum, offen, Saldo und Bemerkung, am Ende der offene Betrag.
+
+![Mietkonto als PDF (Demo-Daten)](bilder/07-mietkonto-druck.png)
 
 Das Mietkonto sehen Administratoren und der Eigentümer des Mietobjekts; eintragen dürfen Administratoren und Vermieter +.
 Bei „Mieter rechnet der Eigentümer selbst ab“ gibt es den Reiter nicht.

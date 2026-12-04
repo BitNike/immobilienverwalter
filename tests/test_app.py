@@ -656,6 +656,44 @@ def test_gesamter_ablauf():
                          ).fetchone() == (1250.0, "jahr", "2026-01-01", "2026-12-31")
     dbcon.execute("DELETE FROM dauerauftrag WHERE text = 'Gebäudeversicherung · Muster AG'")
     dbcon.commit()
+    # Preisverlauf: Beitrag steigt ab 2026, 2025 behält den alten Preis
+    versicherung = {"art": "Gebäudeversicherung", "anbieter": "Muster AG", "zahlweise": "jaehrlich", "beginn": "2020-01-01",
+                    "verlaengerung": "12", "frist": "3", "kostenart_id": ka["Gebäudeversicherung"], "erinnern": "on"}
+    preis_alt = dbcon.execute("SELECT id FROM vertrag_preis WHERE vertrag_id = ?", (vid,)).fetchone()[0]
+    post(c, f"/vertraege/{vid}", data={**versicherung, "betrag": "1.300", "preis_ab": "2026-01-01", "preis_id": str(preis_alt)})
+    assert [tuple(r) for r in dbcon.execute("SELECT ab, betrag FROM vertrag_preis WHERE vertrag_id = ? ORDER BY ab IS NOT NULL, ab",
+                                            (vid,))] == [(None, 1250.0), ("2026-01-01", 1300.0)]
+    assert dbcon.execute("SELECT betrag FROM vertrag WHERE id = ?", (vid,)).fetchone()[0] == 1300.0  # neuester Preis
+    seite = ok(c.get(f"/immobilien/1?reiter=vertraege&jahr=2025&vertrag={vid}")).get_data(as_text=True)
+    assert "1.250,00 €" in seite and "ab 01.01.26: 1.300,00 €" in seite and 'name="betrag" inputmode="decimal" value="1.250,00"' in seite
+    assert "Preisverlauf (2 Preise)" in seite and 'onsubmit="return preisPruefen(this)"' in seite  # Preis gilt schon vor 2025 → Rückfrage
+    seite = ok(c.get(f"/immobilien/1?reiter=vertraege&jahr=2026&vertrag={vid}")).get_data(as_text=True)
+    assert "seit 01.01.26, vorher 1.250,00 €" in seite and 'value="1.300,00"' in seite
+    # Korrektur ohne Datum ändert nur den Preis des angezeigten Jahres (2025)
+    post(c, f"/vertraege/{vid}", data={**versicherung, "betrag": "1.240", "preis_id": str(preis_alt)})
+    assert [r[0] for r in dbcon.execute("SELECT betrag FROM vertrag_preis WHERE vertrag_id = ? ORDER BY ab IS NOT NULL, ab",
+                                        (vid,))] == [1240.0, 1300.0]
+    # Monatlicher Vertrag mit Preiswechsel zum 01.07.: zwei Daueraufträge, Kosten im Jahr anteilig
+    post(c, "/immobilien/1/vertraege", data={"art": "Hausmeister", "anbieter": "Muster-Service", "betrag": "100",
+                                             "zahlweise": "monatlich", "beginn": "2024-01-01", "verlaengerung": "12",
+                                             "frist": "3", "kostenart_id": ka["Hausmeister"]})
+    hm = dbcon.execute("SELECT id FROM vertrag WHERE anbieter = 'Muster-Service'").fetchone()[0]
+    post(c, f"/vertraege/{hm}", data={"art": "Hausmeister", "anbieter": "Muster-Service", "betrag": "120", "zahlweise": "monatlich",
+                                      "beginn": "2024-01-01", "verlaengerung": "12", "frist": "3",
+                                      "kostenart_id": ka["Hausmeister"], "preis_ab": "2026-07-01"})
+    import vertraege as vt2
+    with app.test_request_context():
+        liste = vt2.preise(hm)
+        assert vt2.jahresbetrag_im_jahr({"zahlweise": "monatlich"}, liste, 2026) == 1320.0  # 6 × 100 + 6 × 120
+        assert vt2.jahresbetrag_im_jahr({"zahlweise": "monatlich"}, liste, 2025) == 1200.0
+    c.get("/immobilien/1?jahr=2026")
+    post(c, f"/vertraege/{hm}/dauerauftrag")
+    assert [tuple(r) for r in dbcon.execute("SELECT betrag, von, bis FROM dauerauftrag WHERE text = 'Hausmeister · Muster-Service' "
+                                            "ORDER BY von")] == [(100.0, "2026-01-01", "2026-06-01"), (120.0, "2026-07-01", "2026-12-31")]
+    dbcon.execute("DELETE FROM dauerauftrag WHERE text = 'Hausmeister · Muster-Service'")
+    dbcon.commit()
+    post(c, f"/vertraege/{hm}/loeschen")
+    assert not dbcon.execute("SELECT 1 FROM vertrag_preis WHERE vertrag_id = ?", (hm,)).fetchone()  # ON DELETE CASCADE
     # Mietvertragsangaben am Mietverhältnis
     post(c, "/mieter/1", data={"von": "2025-04-01", "vorauszahlung_monat": "150", "kaltmiete": "520", "mietart": "index",
                                "anpassung_am": (heute + timedelta(days=20)).isoformat(),
@@ -775,13 +813,27 @@ def test_gesamter_ablauf():
         ("vertraege", "Vertrag: Strom (Allgemeinstrom)")
     seite = ok(c.get("/immobilien/1?reiter=vertraege")).get_data(as_text=True)
     assert "Stromvertrag</a>" in seite and "Preisblatt 2025</a>" in seite
+    # Jahr der Unterlage: neue Datei für 2027, Preisblatt nachträglich 2025 → in 2026 nur der Vertrag (ohne Jahr)
+    stromvertrag = dbcon.execute("SELECT id FROM ablage WHERE titel = 'Stromvertrag'").fetchone()[0]
+    post(c, f"/vertraege/{strom}", data={**vertragsdaten, "zaehler": ["4", "5"], "unterlagen_auswahl": "1",
+                                         "unterlagen": [str(preisblatt), str(stromvertrag)], f"unterlagen_jahr_{preisblatt}": "2025",
+                                         "unterlagen_neu": pdf_datei("Preise 2027.pdf"), "unterlagen_jahr": "2027"},
+         content_type="multipart/form-data")
+    assert dbcon.execute("SELECT jahr FROM ablage WHERE titel = 'Preise 2027'").fetchone()[0] == 2027
+    assert dbcon.execute("SELECT jahr FROM ablage WHERE id = ?", (preisblatt,)).fetchone()[0] == 2025
+    seite = ok(c.get("/immobilien/1?reiter=vertraege&jahr=2026")).get_data(as_text=True)
+    assert "Stromvertrag</a>" in seite and "Preisblatt 2025</a>" not in seite and "Preise 2027</a>" not in seite
+    assert "+ 2 Unterlagen anderer Jahre" in seite
+    assert "Preise 2027</a>" in ok(c.get("/immobilien/1?reiter=vertraege&jahr=2027")).get_data(as_text=True)
+    c.get("/immobilien/1?jahr=2026")
     post(c, f"/vertraege/{strom}", data={**vertragsdaten, "zaehler": ["4", "5"], "unterlagen_auswahl": "1",
                                          "unterlagen": []})  # Preisblatt abwählen: bleibt in der Ablage
     assert dbcon.execute("SELECT vertrag_id FROM ablage WHERE id = ?", (preisblatt,)).fetchone()[0] is None
     post(c, f"/vertraege/{strom}/loeschen", data={"seite": "immobilie"})
     assert dbcon.execute("SELECT COUNT(*) FROM zaehler WHERE vertrag_id IS NOT NULL").fetchone()[0] == 0
     assert dbcon.execute("SELECT vertrag_id FROM ablage WHERE titel = 'Stromvertrag'").fetchone() == (None,)  # bleibt
-    for (aid,) in dbcon.execute("SELECT id FROM ablage WHERE titel IN ('Stromvertrag', 'Preisblatt 2025')").fetchall():
+    for (aid,) in dbcon.execute("SELECT id FROM ablage WHERE titel IN ('Stromvertrag', 'Preisblatt 2025', 'Preise 2027')"
+                                ).fetchall():
         post(c, f"/ablage/{aid}/loeschen")  # spätere Tests erwarten eine leere Ablage
     html = ok(c.get("/immobilien/1?jahr=2025&reiter=zaehler")).get_data(as_text=True)
     # Zählertabelle wie die Rücklage: Stand 01.01./31.12., Verbrauch je Zähler; Ablesung über die Auswahl eintragen
@@ -852,6 +904,24 @@ def test_gesamter_ablauf():
     post(c, "/dokumente/beleg/1/bearbeiten", data={"titel": "Grundsteuerbescheid 2025", "notiz": "Stadt Musterstadt"})
     assert "Stadt Musterstadt" in ok(c.get("/dokumente?q=musterstadt")).get_data(as_text=True)
     ok(c.get("/dokumente?bearbeiten=ablage-1&sort=titel&richtung=auf"))
+    # Hochladen direkt in der Übersicht (Ziel aus dem Filter vorbelegt), „nur für Administrator“ per Stift, Löschen
+    html = ok(c.get("/dokumente?immobilie=1")).get_data(as_text=True)
+    assert 'action="/dokumente/hochladen"' in html and '<option value="i1" selected>' in html
+    ok(c.post("/dokumente/hochladen", data={"ziel": "i999", "kategorie": "sonstiges", "dateien": pdf_datei()},
+              content_type="multipart/form-data"), 302)
+    assert not dbcon.execute("SELECT 1 FROM ablage WHERE immobilie_id = 999").fetchone()
+    assert "Bitte wählen, zu welcher Immobilie" in ok(c.get("/dokumente")).get_data(as_text=True)  # Meldung abholen
+    post(c, "/dokumente/hochladen", data={"ziel": "w1", "kategorie": "sonstiges", "titel": "Doppelt hochgeladen",
+                                          "jahr": "2027", "dateien": pdf_datei()}, content_type="multipart/form-data")
+    doppelt, wid_, jahr_ = dbcon.execute("SELECT id, wohnung_id, jahr FROM ablage WHERE titel = 'Doppelt hochgeladen'").fetchone()
+    assert (wid_, jahr_) == (1, 2027)
+    post(c, f"/dokumente/ablage/{doppelt}/bearbeiten", data={"titel": "Doppelt hochgeladen", "kategorie": "sonstiges",
+                                                             "jahr": "2027", "intern_feld": "1", "intern": "on"})
+    assert dbcon.execute("SELECT intern FROM ablage WHERE id = ?", (doppelt,)).fetchone()[0] == 1
+    html = ok(c.get("/dokumente")).get_data(as_text=True)
+    assert f'action="/ablage/{doppelt}/loeschen"' in html and 'action="/dokumente/1/loeschen"' in html
+    post(c, f"/ablage/{doppelt}/loeschen")
+    assert not dbcon.execute("SELECT 1 FROM ablage WHERE id = ?", (doppelt,)).fetchone()
     # neue Ablage-Kategorie direkt beim Hochladen; gleichnamige wird wiederverwendet; volle Kategorie nicht löschbar
     for _ in range(2):
         post(c, "/immobilien/1/ablage", data={"kategorie": "neu", "neue_kategorie": "Energieausweis",
