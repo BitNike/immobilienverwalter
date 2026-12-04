@@ -12,6 +12,7 @@ Der Reiter **Rücklage** führt die Erhaltungsrücklage wie ein Kontoblatt. Bei 
 | **Entnahme** | Ausgabe aus der Rücklage, z. B. eine große Reparatur laut Beschluss; wird nicht umgelegt |
 
 Oben stehen Anfangsbestand, Zuflüsse, Entnahmen und Endbestand, darunter alle Bewegungen mit laufendem Stand.
+Neue Bewegungen trägst du über **„+ Eintrag erfassen“** ein (Datum, Beschreibung, Art, Betrag, Beleg, Kommentar).
 
 **Anfangsbestand:** nur im ersten Jahr eintragen (Stift in der ersten Zeile). Danach wird er fortgeschrieben.
 

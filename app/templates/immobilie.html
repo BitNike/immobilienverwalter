@@ -123,13 +123,33 @@
   <p class="leise">Erfasse hier nur, was in die Abrechnung gehört – eine Zeile je Rechnung, Kassenbon oder Einnahme.
     {{ info("Der Immobilienverwalter ist keine Buchhaltung. Alle Bewegungen stehen auf den Kontoauszügen; hier gehört nur hin, was verteilt oder abgerechnet wird.\n\nGehört hinein: Versicherungen, Grundbesitzabgaben, Hausmeister, Wasser/Strom laut Jahresrechnung (nicht die Abschläge), Schornsteinfeger, Belege für Haus und Garten, Zuführung zur Rücklage." ~ (" Bei einer WEG außerdem das Hausgeld der Eigentümer." if immo.weg else "") ~ "\n\nGehört nicht hinein: Umbuchungen zwischen eigenen Konten, Nachzahlungen/Erstattungen der Vorjahresabrechnung.") }}</p>
   {% if immo.weg and ist_admin %}
-  <p class="leise">Hausgeld der Eigentümer: in der Spalte „Kostenart / Ziel“ ganz oben „Hausgeld …“ wählen, für monatliche Zahlungen unten einen <a href="#dauerauftraege">Dauerauftrag</a> mit „einzeln buchen“.
-    {{ info("So erfasst du das Hausgeld, das die Eigentümer auf das WEG-Konto überweisen:\n\n1. Spalte „Kostenart / Ziel“ öffnen – ganz oben steht die Gruppe „Hausgeld (Einnahme vom Eigentümer)“.\n2. „Hausgeld <Name> – <Wohnung>“ wählen, wenn die Überweisung für eine Wohnung gilt; „– alle (…)“, wenn ein Eigentümer für mehrere Wohnungen zusammen überweist (der Betrag wird gleichmäßig auf seine Wohnungen in dieser Immobilie verteilt).\n3. Datum und Betrag eintragen – die Art wird automatisch „Einnahme“.\n\nMonatlich gleiche Zahlungen: unten unter „Daueraufträge“ mit demselben Ziel, Rhythmus monatlich und Haken „einzeln buchen“ anlegen, dann „… buchen“. Die Summe je Wohnung erscheint in der Übersicht unter „Hausgeld der Eigentümer“ und in der Eigentümer-Abrechnung.\n\nFehlt ein Eigentümer in der Auswahl: beim Mietobjekt unter Stammdaten den Eigentümer eintragen.") }}
+  <p class="leise">Hausgeld der Eigentümer: unter „Buchung erfassen“ bei „Kostenart / Ziel“ ganz oben „Hausgeld …“ wählen, für monatliche Zahlungen unten einen <a href="#dauerauftraege">Dauerauftrag</a> mit „einzeln buchen“.
+    {{ info("So erfasst du das Hausgeld, das die Eigentümer auf das WEG-Konto überweisen:\n\n1. „Buchung erfassen“ öffnen, dann die Auswahl „Kostenart / Ziel“ – ganz oben steht die Gruppe „Hausgeld (Einnahme vom Eigentümer)“.\n2. „Hausgeld <Name> – <Wohnung>“ wählen, wenn die Überweisung für eine Wohnung gilt; „– alle (…)“, wenn ein Eigentümer für mehrere Wohnungen zusammen überweist (der Betrag wird gleichmäßig auf seine Wohnungen in dieser Immobilie verteilt).\n3. Datum und Betrag eintragen – die Art wird automatisch „Einnahme“.\n\nMonatlich gleiche Zahlungen: unten unter „Daueraufträge“ mit demselben Ziel, Rhythmus monatlich und Haken „einzeln buchen“ anlegen, dann „… buchen“. Die Summe je Wohnung erscheint in der Übersicht unter „Hausgeld der Eigentümer“ und in der Eigentümer-Abrechnung.\n\nFehlt ein Eigentümer in der Auswahl: beim Mietobjekt unter Stammdaten den Eigentümer eintragen.") }}
     {% if not hg_opt %}<br><span class="warnung">Bei keinem Mietobjekt ist ein Eigentümer eingetragen – deshalb gibt es noch kein Hausgeld zur Auswahl.</span>{% endif %}</p>
   {% endif %}
   {% if ist_admin %}
-  <form id="bneu" method="post" action="{{ url_for('buchung_neu', iid=immo.id) }}" enctype="multipart/form-data"
-    onsubmit="return jahrPruefen(this, {{ jahr }})"><input type="hidden" name="buchungsjahr"></form>
+  {% set v = vorlage %}
+  <details class="erfassen" {{ 'open' if (request.args.get('neu') or not alle_buchungen) and not bb }}>
+    <summary class="btn">{{ icon('plus') }}<span>Buchung erfassen</span></summary>
+    <form id="bneu" method="post" action="{{ url_for('buchung_neu', iid=immo.id) }}" enctype="multipart/form-data"
+      onsubmit="return jahrPruefen(this, {{ jahr }})"><input type="hidden" name="buchungsjahr">
+      <div class="raster">
+        <label>Datum<input type="date" name="datum" value="{{ v.datum or '' }}" required {{ 'autofocus' if request.args.get('neu') }}></label>
+        <label class="breit">Beschreibung<input name="text" placeholder="z. B. Lampe Flur Haus 2" required></label>
+        <label>Art<select name="art"><option value="ausgabe" {{ 'selected' if v.art != 'einnahme' }}>Ausgabe</option>
+          <option value="einnahme" {{ 'selected' if v.art == 'einnahme' }}>Einnahme</option></select></label>
+        <label>Kostenart / Ziel{{ ziel_auswahl('bneu', v, kostenarten) }}</label>
+        {% if haeuser %}<label>Verteilen auf<select name="haus" title="Nur bei einer Kostenart: auf alle Wohnungen oder nur auf die Wohnungen eines Hauses verteilen"><option value="">alle Häuser</option>
+          {% for h in haeuser %}<option value="{{ h }}" {{ 'selected' if v.haus == h }}>nur {{ h }}</option>{% endfor %}</select></label>{% endif %}
+        <label>Betrag (€)<input class="betrag" name="betrag" inputmode="decimal" required></label>
+        <label>Bezahlt<select name="bezahlt">{% for s_, t in BEZAHLT.items() %}<option value="{{ s_ }}" {{ 'selected' if v.bezahlt == s_ }}>{{ t }}</option>{% endfor %}</select></label>
+        <label>Beleg (Foto oder PDF)<input type="file" name="beleg" accept=".pdf,image/*"></label>
+        <label class="breit">Kommentar<input name="notiz" placeholder="optional"></label>
+      </div>
+      <div class="knopfleiste">{{ speichern("Buchung speichern") }}
+        <small class="leise">Datum, Art, Ziel und Bezahlt der letzten Buchung sind vorbelegt; Enter speichert.</small></div>
+    </form>
+  </details>
   {% endif %}
   {% if alle_buchungen|length > 5 or filter_.values()|select|list %}
   {% set gefiltert = filter_.values()|select|list %}
@@ -163,7 +183,6 @@
     <a class="btn hell klein" href="{{ url_for('immobilie', iid=immo.id, reiter='buchungen') }}">{{ icon('x', 14) }}<span>Filter zurücksetzen</span></a>
     <strong>Suchergebnis: {{ buchungen|length }} Treffer</strong>{% if filter_.q %} für „{{ filter_.q }}“{% endif %}
     <span class="leise">(von {{ alle_buchungen|length }} Buchungen {{ jahr }}; die Summen unten gelten für die Treffer)</span>
-    {% if ist_admin %}<br><small class="leise">Neue Buchungen erfasst du nach dem Zurücksetzen in der obersten Zeile.</small>{% endif %}
   </div>
   {% endif %}
   <div class="tabelle">
@@ -171,12 +190,6 @@
     <thead><tr><th>Datum</th><th>Beschreibung</th><th>Art</th><th>Kostenart / Ziel {{ info(("Hausgeld …: Einnahme vom Eigentümer auf das WEG-Konto, zählt nicht zu den Kosten, sondern als Vorauszahlung in der Eigentümer-Abrechnung.\n\n" if hg_opt else "") ~ "Mit einer Kostenart zählt der Betrag zu den Gebäudekosten und wird nach deren Schlüssel auf die Wohnungen verteilt; eine Einnahme mindert sie (z. B. Erstattung der Stadtwerke).\n\n„→ Rücklage“ wird nicht umgelegt: Einnahmen (PV-Anlage, Zinsen) fließen hinein, Ausgaben werden entnommen.\n\nKosten nur einer Wohnung (z. B. Heizkostenabrechnung) trägst du beim Mietobjekt ein." ~ ("\n\n„nur Haus …“: Der Betrag wird nur auf die Wohnungen dieses Hauses verteilt, z. B. eine Reparatur im Treppenhaus (Haus beim Mietobjekt unter Stammdaten eintragen)." if haeuser else "")) }}</th><th class="zahl">Betrag</th>
       <th>Bezahlt {{ info("Konto: von einem Konto der Immobilie bezahlt.\nKasse: privat ausgelegt (Hausmeisterkasse) – bleibt als „offen“ markiert, bis du sie im Reiter Hausmeisterkasse erstattest.") }}</th><th class="aktionen">Beleg</th></tr></thead>
     <tbody>
-    {% if ist_admin and not bb and not gefiltert %}
-    <tr class="in-bearbeitung">
-      {{ buchung_felder('bneu', vorlage, kostenarten, BEZAHLT) }}
-      <td class="aktionen">{{ beleg_knopf('bneu', vorlage) }}<button class="btn-icon" form="bneu" title="Speichern (Enter)">{{ icon('save', 16) }}</button></td>
-    </tr>
-    {% endif %}
     {# Ohne Filter nur die neuesten 15 zeigen, der Rest lässt sich aufklappen (beim Bearbeiten alle) #}
     {% set kappen = buchungen|length > 15 and buchungen|length == alle_buchungen|length and not bb %}
     {% set liste_args = request.args.to_dict() %}{% set _ = liste_args.pop('buchung', None) %}{% set _ = liste_args.pop('beleg', None) %}{% set _ = liste_args.pop('neu', None) %}
@@ -266,7 +279,26 @@
   {% set dbb = request.args.get('da')|int %}
   <h3 id="dauerauftraege">Daueraufträge {{ info("Für Zahlungen, die regelmäßig gleich anfallen (z. B. Hausmeister monatlich, Zuführung zur Rücklage). Die App rechnet daraus je Jahr eine Buchung mit Rechenweg, z. B. „12 × 170,00 € = 2.040,00 €“. Du vergleichst nur noch die Summe mit dem Kontoauszug.\n\nEin Dauerauftrag gilt immer nur für ein Jahr (z. B. laut Wirtschaftsplan); im neuen Jahr übernimmst du ihn aus dem Vorjahr und prüfst die Beträge. Ändert sich der Betrag im Jahr, beende den alten („bis“) und lege einen neuen an.\n\n„einzeln buchen“: je Termin eine eigene Buchung, z. B. für das monatliche Hausgeld. Alle Buchungen lassen sich wie jede andere bearbeiten.") }}</h3>
   {% if dauer or ist_admin %}
-  {% if ist_admin %}<form id="dneu" method="post" action="{{ url_for('dauerauftrag_neu', iid=immo.id) }}"></form>{% endif %}
+  {% if ist_admin %}
+  <details class="erfassen">
+    <summary class="btn hell">{{ icon('plus') }}<span>Dauerauftrag anlegen</span></summary>
+    <form id="dneu" method="post" action="{{ url_for('dauerauftrag_neu', iid=immo.id) }}">
+      <div class="raster">
+        <label class="breit">Beschreibung<input name="text" placeholder="z. B. Hausmeister" required></label>
+        <label>Kostenart / Ziel{{ ziel_auswahl('dneu', {}, kostenarten) }}</label>
+        <label>Art<select name="art"><option value="ausgabe">Ausgabe</option><option value="einnahme">Einnahme</option></select></label>
+        <label>Betrag je Termin (€)<input class="betrag" name="betrag" inputmode="decimal" required></label>
+        <label>Rhythmus<select name="rhythmus">{% for r, (t, _) in RHYTHMEN.items() %}<option value="{{ r }}" {{ 'selected' if r == 'monat' }}>{{ t }}</option>{% endfor %}</select></label>
+        <label>ab<input type="date" name="von" value="{{ jahr }}-01-01" min="{{ jahr }}-01-01" max="{{ jahr }}-12-31" required></label>
+        <label>bis<input type="date" name="bis" value="{{ jahr }}-12-31" min="{{ jahr }}-01-01" max="{{ jahr }}-12-31" required></label>
+        <label class="breit">Kommentar<input name="notiz" placeholder="optional"></label>
+      </div>
+      <div class="knopfleiste">{{ speichern("Dauerauftrag anlegen") }}
+        <label class="haken" title="Je Termin eine eigene Buchung (z. B. monatliches Hausgeld) statt einer Jahresbuchung mit Rechenweg"><input type="checkbox" name="einzeln"> einzeln buchen</label></div>
+    </form>
+  </details>
+  {% endif %}
+  {% if dauer %}
   <div class="tabelle">
   <table class="buchungen dauer">
     <thead><tr><th>Beschreibung</th><th>Kostenart / Ziel</th><th class="zahl">Betrag</th><th>Rhythmus</th><th>gültig</th>
@@ -301,15 +333,10 @@
     </tr>
     {% endif %}
     {% endfor %}
-    {% if ist_admin and not dbb %}
-    <tr class="in-bearbeitung">{{ dauer_felder('dneu', {'art': 'ausgabe', 'rhythmus': 'monat', 'von': '%d-01-01' % jahr, 'bis': '%d-12-31' % jahr}, kostenarten) }}
-      <td></td>
-      <td class="aktionen"><button class="btn-icon" form="dneu" title="Dauerauftrag anlegen">{{ icon('plus', 16) }}</button></td>
-    </tr>
-    {% endif %}
     </tbody>
   </table>
   </div>
+  {% else %}<p class="leise">Für {{ jahr }} noch keine Daueraufträge.</p>{% endif %}
   {% set offen_da = dauer|selectattr('offen')|list %}
   {% if ist_admin and not dauer and dauer_vorjahr %}
   <form method="post" action="{{ url_for('dauerauftraege_vorjahr', iid=immo.id) }}">
@@ -482,9 +509,24 @@
   </div>
 
   {% if ist_admin %}
-  <form id="rneu" method="post" action="{{ url_for('buchung_neu', iid=immo.id) }}" enctype="multipart/form-data"
-    onsubmit="return jahrPruefen(this, {{ jahr }})"><input type="hidden" name="buchungsjahr">
-    <input type="hidden" name="reiter" value="ruecklage"></form>
+  {% set v = rl_vorlage %}
+  <details class="erfassen" {{ 'open' if (request.args.get('neu') or not rl.eintraege) and not rbb }}>
+    <summary class="btn">{{ icon('plus') }}<span>Eintrag erfassen</span></summary>
+    <form id="rneu" method="post" action="{{ url_for('buchung_neu', iid=immo.id) }}" enctype="multipart/form-data"
+      onsubmit="return jahrPruefen(this, {{ jahr }})"><input type="hidden" name="buchungsjahr">
+      <input type="hidden" name="reiter" value="ruecklage"><input type="hidden" name="ziel" value="{{ v.ziel or '' }}">
+      <div class="raster">
+        <label>Datum<input type="date" name="datum" value="{{ v.datum or '' }}" required {{ 'autofocus' if request.args.get('neu') }}></label>
+        <label class="breit">Beschreibung<input name="text" placeholder="z. B. Bausparrate Januar" required></label>
+        <label>Art<select name="rl_art">{% for s_, t in RL_ARTEN.items() %}<option value="{{ s_ }}" {{ 'selected' if v.rl_art == s_ }}>{{ t }}</option>{% endfor %}</select></label>
+        <label>Betrag (€)<input class="betrag" name="betrag" inputmode="decimal" required></label>
+        <label>Beleg (Foto oder PDF)<input type="file" name="beleg" accept=".pdf,image/*"></label>
+        <label class="breit">Kommentar<input name="notiz" placeholder="optional"></label>
+      </div>
+      <div class="knopfleiste">{{ speichern("Eintrag speichern") }}
+        <small class="leise">Zuführungen laufen über die Rücklage-Kostenart und werden umgelegt, Einnahmen und Entnahmen nicht.</small></div>
+    </form>
+  </details>
   <form id="ranfang" method="post" action="{{ url_for('ruecklage_speichern', iid=immo.id) }}"></form>
   {% endif %}
   <div class="tabelle">
@@ -492,12 +534,6 @@
     <thead><tr><th>Datum</th><th>Beschreibung / Kommentar</th><th>Art</th><th class="zahl">Betrag</th>
       <th class="zahl">Stand</th><th class="aktionen">Beleg</th></tr></thead>
     <tbody>
-    {% if ist_admin and not rbb %}
-    <tr class="in-bearbeitung">{{ rl_felder('rneu', rl_vorlage) }}
-      <td></td>
-      <td class="aktionen">{{ beleg_knopf('rneu', rl_vorlage) }}<button class="btn-icon" form="rneu" title="Speichern (Enter)">{{ icon('save', 16) }}</button></td>
-    </tr>
-    {% endif %}
     {% if ist_admin and request.args.get('anfang') %}
     <tr class="in-bearbeitung">
       <td>01.01.{{ jahr }}</td>

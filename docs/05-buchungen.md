@@ -8,6 +8,8 @@ Das ist keine Buchhaltung: Die Kontobewegungen selbst stehen auf den Kontoauszü
 
 ## Eine Buchung erfassen
 
+Auf **„+ Buchung erfassen“** klicken, dann öffnet sich das Formular über der Liste:
+
 | Feld | Hinweis |
 |---|---|
 | Datum | Belegdatum |
@@ -17,9 +19,10 @@ Das ist keine Buchhaltung: Die Kontobewegungen selbst stehen auf den Kontoauszü
 | Haus | nur sichtbar, wenn Häuser gepflegt sind: „alle Häuser“ oder „nur Haus …“ |
 | Betrag | |
 | Bezahlt | **Konto** oder **Kasse** (privat ausgelegt, Hausmeisterkasse) |
-| Beleg | Foto oder PDF anhängen (Knopf mit Büroklammer) |
+| Beleg | Foto oder PDF anhängen |
 
-**Enter** speichert. Datum, Art, Ziel und Bezahlt der letzten Buchung werden für die nächste vorbelegt.
+**Enter** speichert. Danach bleibt das Formular offen, und Datum, Art, Ziel und Bezahlt der letzten Buchung sind für die
+nächste vorbelegt.
 Privat Ausgelegtes („Kasse“) bleibt als **„offen“** markiert, bis du es in der Hausmeisterkasse erstattest.
 
 **Vorhandenen Beleg verwenden:** Fehlt der Beleg einer Buchung, führt der Link **„zuordnen“** bzw. **„aus Vertrag“** unter
@@ -37,7 +40,7 @@ Datums mit dem Knopf „nach <Jahr> holen“ an.
 **Liste:** Ohne Filter siehst du die neuesten 15 Buchungen, darunter „Alle … Buchungen anzeigen“.
 Filter und Suche (Text oder exakter Betrag, Ziel, Art, Monat, Eigentümer, Wohnung, ohne Beleg) zeigen alle Treffer.
 Bei aktiver Suche steht über der Tabelle ein Kasten „Suchergebnis: n Treffer“ mit „Filter zurücksetzen“, der Suchbegriff
-ist in den Treffern gelb markiert, und die leere Eingabezeile ist ausgeblendet (neue Buchungen nach dem Zurücksetzen).
+ist in den Treffern gelb markiert.
 Die Summen gelten immer für alle bzw. alle gefilterten Buchungen. Der Stift öffnet die Buchung an ihrer Stelle in der
 Liste; Suche und Filter bleiben beim Bearbeiten und nach dem Speichern erhalten.
 
@@ -63,7 +66,7 @@ Abrechnung.
 
 ## Daueraufträge
 
-Für wiederkehrende Zahlungen (Hausmeister, Abschläge, Hausgeld):
+Für wiederkehrende Zahlungen (Hausmeister, Abschläge, Hausgeld), anzulegen über **„+ Dauerauftrag anlegen“**:
 
 - Rhythmus monatlich, vierteljährlich, halbjährlich oder jährlich, gültig **ab/bis innerhalb eines Jahres**.
   Daueraufträge gelten bewusst nur für ein Jahr, damit nichts unbemerkt weiterläuft.

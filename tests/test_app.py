@@ -430,7 +430,7 @@ def test_gesamter_ablauf():
     c.get(f"/immobilien/{hid}?jahr=2026")
     seite = ok(c.get(f"/immobilien/{hid}?reiter=buchungen")).get_data(as_text=True)
     assert 'value="e1"' in seite and f'value="w{w4}"' in seite and f'value="e{zweit}"' not in seite  # „alle“ nur bei mehreren
-    assert "Hausgeld der Eigentümer: in der Spalte" in seite and "Bei keinem Mietobjekt ist ein Eigentümer" not in seite
+    assert "Hausgeld der Eigentümer: unter „Buchung erfassen“" in seite and "Bei keinem Mietobjekt ist ein Eigentümer" not in seite
     # 100 € für alle drei Wohnungen: cent-genau 33,34 + 33,33 + 33,33; Art wird immer „Einnahme“
     post(c, f"/immobilien/{hid}/buchungen", data={"datum": "2026-01-05", "text": "Hausgeld Januar", "art": "ausgabe",
                                                   "ziel": "e1", "betrag": "100", "bezahlt": "konto"})
@@ -488,9 +488,14 @@ def test_gesamter_ablauf():
     assert "Keine Buchung passt zum Filter" in ok(c.get(f"/immobilien/{hid}?reiter=buchungen&ziel=ruecklage")).get_data(as_text=True)
     seite = ok(c.get(f"/immobilien/{hid}?reiter=buchungen&q=450")).get_data(as_text=True)
     assert "Suchergebnis: 12 Treffer</strong> für „450“" in seite and "(von 25 Buchungen" in seite
-    assert 'form="bneu"' not in seite.split("<tbody>")[1]  # bei aktiver Suche keine leere Eingabezeile über den Treffern
+    assert 'form="bneu"' not in seite.split("<tbody>")[1]  # Eingabe steht nicht in der Tabelle
+    assert '<details class="erfassen" >' in seite  # bei aktiver Suche eingeklappt
     assert "<mark>Januar</mark>" in ok(c.get(f"/immobilien/{hid}?reiter=buchungen&q=januar")).get_data(as_text=True)
-    assert 'form="bneu"' in ok(c.get(f"/immobilien/{hid}?reiter=buchungen")).get_data(as_text=True).split("<tbody>")[1]
+    seite = ok(c.get(f"/immobilien/{hid}?reiter=buchungen")).get_data(as_text=True)
+    assert 'id="bneu"' in seite and "Buchung erfassen" in seite and '<details class="erfassen" >' in seite
+    assert '<details class="erfassen" open>' in ok(c.get(f"/immobilien/{hid}?reiter=buchungen&neu=1")).get_data(as_text=True)
+    seite = ok(c.get(f"/immobilien/{hid}?reiter=ruecklage")).get_data(as_text=True)
+    assert 'id="rneu"' in seite and "Eintrag erfassen" in seite and 'form="rneu"' not in seite.split("<tbody>")[1]
     # Eigentümer ohne Wohnung mehr: Hausgeld „für alle“ kann nicht zugeordnet werden → Prüfliste
     dbcon.execute("UPDATE wohnung SET eigentuemer_id = NULL WHERE immobilie_id = ? AND eigentuemer_id = 1", (hid,))
     dbcon.commit()
