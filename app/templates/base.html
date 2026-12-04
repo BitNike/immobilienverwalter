@@ -77,8 +77,14 @@
         el.title = el.alt = 'Vorschau';
         fenster.appendChild(el);
       }
-      var r = link.getBoundingClientRect(), h = Math.min(window.innerHeight * 0.8, 640);
-      fenster.style.top = Math.max(12, Math.min(r.top - 40, window.innerHeight - h - 12)) + 'px';
+      // direkt neben dem Link (rechts, sonst links davon), oben bündig mit dem Link, im Fenster gehalten
+      // Bezug ist die Tabellenzelle, damit die Namen der anderen Zeilen sichtbar bleiben
+      var r = (link.closest('td') || link).getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+      var h = Math.min(vh - 24, 570), b = Math.round(h / 1.414), abstand = 16;
+      var links = r.right + abstand + b <= vw - 12 ? r.right + abstand : Math.max(12, r.left - abstand - b);
+      fenster.style.left = links + 'px';
+      fenster.style.top = Math.max(12, Math.min(r.top - 8, vh - h - 12)) + 'px';
+      fenster.style.width = b + 'px';
       fenster.style.height = h + 'px';
       fenster.hidden = false;
     }

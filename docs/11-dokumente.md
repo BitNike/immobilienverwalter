@@ -27,7 +27,7 @@ Mietobjekt gewählt, ist das vorbelegt. Abrechnungsbelege hängst du weiter bei 
 Beim Stift kann der Administrator zusätzlich „nur für Administrator“ ein- oder ausschalten.
 **Vorschau:** Fährst du mit der Maus kurz über den Namen eines PDFs oder Bildes, erscheint rechts eine Vorschau,
 ohne neuen Tab (auch im Reiter Dokumente und bei den Unterlagen in der Vertragsliste). Ein Klick öffnet das Dokument
-wie bisher im neuen Tab. Auf Tablets und schmalen Fenstern gibt es keine Vorschau.
+wie bisher im neuen Tab. Die Vorschau steht direkt neben der Dokument-Spalte auf Höhe des Links. Auf Tablets und schmalen Fenstern gibt es keine Vorschau.
 Der Papierkorb löscht ein Dokument samt Datei, z. B. wenn es doppelt hochgeladen wurde. Die Rückfrage nennt, ob es noch
 an Buchungen (als Beleg) oder an einem Vertrag hängt.
 
