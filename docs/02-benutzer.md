@@ -32,5 +32,8 @@ Benutzername und Passwort vergeben oder eine Einladung per E-Mail schicken.
 - **Sicherheit:** Passwort ändern und **Zwei-Faktor-Anmeldung** einrichten (App wie Google Authenticator,
   Aegis oder 2FAS). Dabei entstehen acht Notfall-Codes, bitte sicher aufbewahren.
   Der Administrator kann die Zwei-Faktor-Anmeldung eines Benutzers zurücksetzen.
+- **Angemeldet bleiben** (ebenfalls unter Sicherheit): wie lange du ohne Nutzung angemeldet bleibst – von „bis der
+  Browser geschlossen wird“ über 1 Tag, 1 Woche und 30 Tage (Standard) bis 1 Jahr. Jeder Seitenaufruf verlängert die
+  Frist. Auf einem eigenen Rechner sind Monate unproblematisch, auf gemeinsam genutzten Geräten lieber kurz.
 
 Die Zwei-Faktor-Anmeldung setzt voraus, dass die Uhr des Servers stimmt.

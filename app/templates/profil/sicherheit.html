@@ -1,5 +1,5 @@
 {% extends "einstellungen/_layout.html" %}
-{% from "_ui.html" import icon, speichern %}
+{% from "_ui.html" import icon, info, speichern %}
 {% block title %}Sicherheit{% endblock %}
 {% block panel %}
 <h1>Sicherheit</h1>
@@ -11,6 +11,16 @@
     <label>Neues Passwort<input type="password" name="passwort" autocomplete="new-password" minlength="8" required></label>
     <label>Wiederholen<input type="password" name="passwort2" autocomplete="new-password" minlength="8" required></label>
     <div class="knopfleiste">{{ speichern("Passwort speichern") }}</div>
+  </form>
+</section>
+
+<section class="block" id="angemeldet">
+  <h2>Angemeldet bleiben {{ info("Wie lange du in diesem und jedem anderen Browser angemeldet bleibst, wenn du die App nicht benutzt. Jeder Seitenaufruf verlängert die Frist wieder.\n\nAuf einem eigenen Rechner, an den nur du kommst, kannst du ruhig Monate wählen. Auf gemeinsam genutzten Geräten lieber kurz – oder „bis der Browser geschlossen wird“ (spätestens nach einem Tag ohne Nutzung).\n\nAbmelden geht jederzeit über „Abmelden“ in der Navigation links.") }}</h2>
+  <form method="post" action="{{ url_for('profil_angemeldet') }}" class="zeile">
+    <label>ohne Nutzung angemeldet bleiben
+      <select name="angemeldet_tage">{% for t, text in ANGEMELDET_BLEIBEN.items() %}
+        <option value="{{ t }}" {{ 'selected' if b.angemeldet_tage == t }}>{{ text }}</option>{% endfor %}</select></label>
+    {{ speichern() }}
   </form>
 </section>
 

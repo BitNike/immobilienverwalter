@@ -2,17 +2,19 @@
 import os
 import re
 import secrets
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 
 from flask import Flask, abort, flash, g, redirect, request, session, url_for
+from flask.sessions import SecureCookieSessionInterface
+from itsdangerous import BadSignature
 from markupsafe import Markup, escape
 
 import db
 from calc import SCHLUESSEL, de_monate, de_num, parse_date
 from icons import ICONS
 
-VERSION = "0.36.3"
+VERSION = "0.37.0"
 NAME = "Immobilienverwalter"
 URL = "https://github.com/BitNike/immobilienverwalter"  # Projektseite (Fußzeile des Briefs, Seite „Über“)
 ENTWICKLER = "Sascha Benecke"
@@ -34,11 +36,48 @@ def _secret_key():
         return f.read().strip()
 
 
+# Wie lange man ohne Aktivität angemeldet bleibt (Profil → Sicherheit), je Benutzer. 0 = bis der Browser geschlossen
+# wird (spätestens nach einem Tag ohne Nutzung, weil Browser solche Cookies beim Wiederherstellen oft behalten).
+ANGEMELDET_BLEIBEN = {0: "bis der Browser geschlossen wird", 1: "1 Tag", 7: "1 Woche", 30: "30 Tage (Standard)",
+                      90: "3 Monate", 180: "6 Monate", 365: "1 Jahr"}
+SITZUNG_MAX_TAGE = 365
+
+
+class Sitzung(SecureCookieSessionInterface):
+    """Sitzungs-Cookie mit Laufzeit je Sitzung (`_tage`): Der Cookie läuft so viele Tage nach dem letzten Seitenaufruf
+    ab, und der Server prüft das zusätzlich am Zeitstempel der Signatur."""
+
+    def open_session(self, app, request):
+        s = self.get_signing_serializer(app)
+        if s is None:
+            return None
+        wert = request.cookies.get(self.get_cookie_name(app))
+        if not wert:
+            return self.session_class()
+        try:
+            daten, zeit = s.loads(wert, max_age=SITZUNG_MAX_TAGE * 86400, return_timestamp=True)
+        except BadSignature:
+            return self.session_class()
+        tage = daten.get("_tage", 30) or 1
+        if datetime.now(timezone.utc) - zeit > timedelta(days=tage):
+            return self.session_class()
+        return self.session_class(daten)
+
+    def get_expiration_time(self, app, session):
+        if session.permanent:
+            return datetime.now(timezone.utc) + timedelta(days=session.get("_tage", 30) or 1)
+        return None
+
+
+app.session_interface = Sitzung()
 app.config.update(
     SECRET_KEY=_secret_key(),
     MAX_CONTENT_LENGTH=30 * 1024 * 1024,
     SESSION_COOKIE_SAMESITE="Lax",
-    PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 30,
+    # Eigener Name statt „session“: Cookies gelten je Rechner, nicht je Port – eine andere Flask-App unter derselben
+    # Adresse (z. B. 192.168.x.x:8080) würde sonst die Anmeldung überschreiben.
+    SESSION_COOKIE_NAME="immobilienverwalter",
+    PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * SITZUNG_MAX_TAGE,
 )
 app.teardown_appcontext(db.close_db)
 db.init_db()
@@ -155,6 +194,16 @@ def anmeldung_pruefen():
     if g.user is None and request.endpoint not in OFFEN:
         return redirect(url_for("login", next=request.full_path if request.method == "GET" else None))
     return None
+
+
+def anmelden(uid):
+    """Neue Sitzung für den Benutzer, mit seiner Einstellung „Angemeldet bleiben“."""
+    b = one("SELECT angemeldet_tage FROM benutzer WHERE id = ?", (uid,))
+    tage = b["angemeldet_tage"] if b and b["angemeldet_tage"] in ANGEMELDET_BLEIBEN else 30
+    session.clear()
+    session["uid"] = uid
+    session["_tage"] = tage
+    session.permanent = tage > 0
 
 
 def ist_admin():
@@ -309,7 +358,7 @@ def eigentuemer_anlegen(vals):
                ["~" + secrets.token_hex(8), OHNE_ZUGANG, *vals.values()])
 
 
-app.jinja_env.globals.update(
+app.jinja_env.globals.update(ANGEMELDET_BLEIBEN=ANGEMELDET_BLEIBEN,
     ICONS=ICONS, ROLLEN=ROLLEN, SCHLUESSEL=SCHLUESSEL, ZAEHLERARTEN=ZAEHLERARTEN, EINHEITEN=EINHEITEN, BEREICHE=BEREICHE,
     ablage_kategorien=lambda: ablage_kategorien(),
     person_name=person_name, NAME=NAME, LIZENZ=LIZENZ, PROJEKT_URL=URL,

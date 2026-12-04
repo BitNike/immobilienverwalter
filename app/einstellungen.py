@@ -10,7 +10,7 @@ import dateien
 import mail
 from auth import link_senden, passwort_pruefen
 from calc import SCHLUESSEL, parse_num
-from core import (OHNE_ZUGANG, ROLLEN, ZAEHLERARTEN, ablage_kategorie_anlegen, admin_noetig, app, eigentuemer_anlegen,
+from core import (ANGEMELDET_BLEIBEN, OHNE_ZUGANG, ROLLEN, ZAEHLERARTEN, ablage_kategorie_anlegen, admin_noetig, app, eigentuemer_anlegen,
                   einstellung,
                   einstellung_setzen, exe, ist_admin, one,
                   row, rows, sichtbare_immobilien, wohnungen_der_immobilie, zurueck)
@@ -410,6 +410,19 @@ def profil_passwort():
     neu = session.get("totp_neu")
     return render_template("profil/sicherheit.html", bereich="profil_passwort", b=g.user, totp_neu=neu,
                            qr=qr_svg(otpauth_uri(neu, g.user["benutzername"])) if neu else None)
+
+
+@app.post("/profil/angemeldet")
+def profil_angemeldet():
+    """„Angemeldet bleiben“: gilt sofort für diese Sitzung und für jede weitere Anmeldung."""
+    wert = request.form.get("angemeldet_tage", "")
+    tage = int(wert) if wert.isdigit() and int(wert) in ANGEMELDET_BLEIBEN else 30
+    exe("UPDATE benutzer SET angemeldet_tage = ? WHERE id = ?", (tage, g.user["id"]))
+    session["_tage"] = tage
+    session.permanent = tage > 0
+    flash(f"Gespeichert: angemeldet bleiben – {ANGEMELDET_BLEIBEN[tage].replace(' (Standard)', '')}"
+          + (" ohne Nutzung." if tage else "."))
+    return redirect(url_for("profil_passwort") + "#angemeldet")
 
 
 @app.post("/profil/foto/loeschen")

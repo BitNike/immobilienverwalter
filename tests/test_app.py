@@ -1310,3 +1310,53 @@ def test_hausmeisterkasse():
     ok(c.post(f"/immobilien/{iid}/hausmeisterkasse/erstatten", data={"auslage": [str(konto)]}), 302)
     with app.app_context():
         assert core.one("SELECT erstattet FROM buchung WHERE id = ?", (konto,))["erstattet"] is None
+
+
+def test_angemeldet_bleiben(monkeypatch):
+    """Profil → Sicherheit: Laufzeit der Anmeldung je Benutzer, eigener Cookie-Name, abgelaufene Sitzung endet."""
+    import time
+
+    import core
+    c = app.test_client()
+    with app.app_context():
+        core.exe("UPDATE benutzer SET passwort_hash = ? WHERE id = 1",
+                 (__import__("werkzeug.security").security.generate_password_hash("geheim123"),))
+        name = core.one("SELECT benutzername FROM benutzer WHERE id = 1")["benutzername"]
+    r = ok(c.post("/login", data={"benutzername": name, "passwort": "geheim123"}), 302)
+    cookie = r.headers.get("Set-Cookie", "")
+    assert cookie.startswith("immobilienverwalter=") and "Expires=" in cookie
+    with c.session_transaction() as s:
+        assert s["uid"] == 1 and s["_tage"] == 30 and s.permanent
+    seite = ok(c.get("/profil/passwort")).get_data(as_text=True)
+    assert "Angemeldet bleiben" in seite and '<option value="30" selected>' in seite
+
+    post(c, "/profil/angemeldet", data={"angemeldet_tage": "180"})
+    with c.session_transaction() as s:
+        assert s["_tage"] == 180 and s.permanent
+    with app.app_context():
+        assert core.one("SELECT angemeldet_tage FROM benutzer WHERE id = 1")["angemeldet_tage"] == 180
+    # ungültiger Wert → Standard
+    post(c, "/profil/angemeldet", data={"angemeldet_tage": "9999"})
+    with c.session_transaction() as s:
+        assert s["_tage"] == 30
+
+    # Sitzung, die vor 40 Tagen zuletzt benutzt wurde: bei 30 Tagen abgemeldet, bei 90 Tagen noch angemeldet
+    echt = time.time
+    for tage, angemeldet in ((30, False), (90, True), (0, False)):
+        with app.test_request_context():
+            sitzung = app.session_interface.session_class({"uid": 1, "_tage": tage, "_permanent": bool(tage)})
+            monkeypatch.setattr(time, "time", lambda: echt() - 40 * 86400)
+            wert = app.session_interface.get_signing_serializer(app).dumps(dict(sitzung))
+            monkeypatch.setattr(time, "time", echt)
+        x = app.test_client()
+        x.set_cookie("immobilienverwalter", wert)
+        r = x.get("/profil/passwort")
+        assert (r.status_code == 200) == angemeldet, (tage, r.status_code)
+
+    # Anmeldung im Browser bis zum Schließen: Cookie ohne Ablaufdatum
+    with app.app_context():
+        core.exe("UPDATE benutzer SET angemeldet_tage = 0 WHERE id = 1")
+    r = ok(app.test_client().post("/login", data={"benutzername": name, "passwort": "geheim123"}), 302)
+    assert "Expires=" not in r.headers.get("Set-Cookie", "")
+    with app.app_context():
+        core.exe("UPDATE benutzer SET angemeldet_tage = 30 WHERE id = 1")

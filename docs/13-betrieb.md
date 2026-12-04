@@ -62,7 +62,8 @@ Eingebaut:
 - **Schutz vor untergeschobenen Formularen (CSRF):** Jedes Formular enthält ein geheimes Feld der Sitzung.
   Fehlt es oder passt es nicht, wird nichts gespeichert und es erscheint „Bitte noch einmal absenden“.
   Das passiert auch, wenn eine Seite sehr lange offen war. Dann die Seite neu laden und noch einmal speichern.
-- Sitzungs-Cookie nur für die eigene Seite (`SameSite=Lax`, nicht per JavaScript lesbar).
+- Sitzungs-Cookie `immobilienverwalter` nur für die eigene Seite (`SameSite=Lax`, nicht per JavaScript lesbar).
+  Seine Laufzeit stellt jeder Benutzer unter Profil → Sicherheit → „Angemeldet bleiben“ ein (Standard 30 Tage ohne Nutzung).
 - Sicherheits-Header gegen Einbetten in fremde Seiten und falsch erkannte Dateitypen.
 - Passwörter nur als Hash, optional Zwei-Faktor-Anmeldung.
 

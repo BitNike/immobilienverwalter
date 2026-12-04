@@ -392,6 +392,10 @@ MIGRATIONEN = [
     """
     ALTER TABLE immobilie ADD COLUMN hausmeister_id INTEGER REFERENCES benutzer(id) ON DELETE SET NULL;
     """,
+    # 27: Wie lange jemand ohne Aktivität angemeldet bleibt (Tage, 0 = bis der Browser geschlossen wird)
+    """
+    ALTER TABLE benutzer ADD COLUMN angemeldet_tage INTEGER NOT NULL DEFAULT 30;
+    """,
 ]
 
 # Vorbelegte Kostenarten (Name, Nr. § 2 BetrKV, umlagefähig, Standardschlüssel)

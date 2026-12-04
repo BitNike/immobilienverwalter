@@ -10,7 +10,7 @@ from urllib.parse import quote
 from flask import flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from core import NAME, admin_noetig, app, exe, one, row
+from core import NAME, admin_noetig, anmelden, app, exe, one, row
 
 SCHRITT = 30          # Sekunden je Code
 STELLEN = 6
@@ -92,9 +92,7 @@ def login_zweifaktor():
             exe("UPDATE benutzer SET totp_schritt = ? WHERE id = ?", (schritt, b["id"]))
         if schritt or notfallcode_einloesen(b, eingabe):
             ziel = session.get("2fa_ziel") or ""
-            session.clear()
-            session["uid"] = b["id"]
-            session.permanent = True
+            anmelden(b["id"])
             if not schritt:
                 rest = len([h for h in (one("SELECT totp_notfall FROM benutzer WHERE id = ?", (b["id"],))["totp_notfall"]
                                         or "").split("\n") if h])

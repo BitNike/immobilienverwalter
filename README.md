@@ -99,7 +99,7 @@ Ausführlich im **[Handbuch](docs/README.md)**.
   Mieter- und Eigentümer-Abrechnung je Mietobjekt.
 - **Dokumente:** Belege je Jahr und eine Ablage (Protokolle, Pläne, Verträge) mit zentraler Suche und Vorschau beim Überfahren.
 - **Benutzer:** Administrator, Vermieter + (darf Zahlen eintragen), Vermieter (nur lesen), Ohne Zugang;
-  Zwei-Faktor-Anmeldung.
+  Zwei-Faktor-Anmeldung; wie lange man angemeldet bleibt, stellt jeder selbst ein (bis zu einem Jahr).
 
 ## Daten & Backup
 

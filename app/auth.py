@@ -6,7 +6,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import mail
-from core import OHNE_ZUGANG, app, exe, one
+from core import OHNE_ZUGANG, anmelden, app, exe, one
 
 MIN_PASSWORT = 8
 
@@ -62,9 +62,7 @@ def einrichtung():
                   "VALUES (?, ?, 'admin', ?, ?, ?, 1)",  # der erste Admin bekommt die Erinnerungen
                   (name, passwort_pruefen(f.get("passwort", ""), f.get("passwort2", "")),
                    f.get("vorname", "").strip(), f.get("name", "").strip(), f.get("email", "").strip()))
-        session.clear()
-        session["uid"] = uid
-        session.permanent = True
+        anmelden(uid)
         flash("Willkommen! Du bist Administrator. Lege jetzt deine erste Immobilie an.")
         return redirect(url_for("start"))
     return render_template("auth/einrichtung.html")
@@ -80,9 +78,7 @@ def login():
             if b["totp_aktiv"]:
                 from zweifaktor import zweiten_schritt_starten
                 return zweiten_schritt_starten(b, ziel)
-            session.clear()
-            session["uid"] = b["id"]
-            session.permanent = True
+            anmelden(b["id"])
             return redirect(ziel if ziel.startswith("/") and not ziel.startswith("//") else url_for("start"))
         flash("Benutzername oder Passwort ist falsch.", "fehler")
     return render_template("auth/login.html", smtp=mail.konfiguriert())
@@ -131,8 +127,7 @@ def passwort_setzen(token):
         if b["totp_aktiv"]:  # Passwort-Link ersetzt nicht den zweiten Faktor
             from zweifaktor import zweiten_schritt_starten
             return zweiten_schritt_starten(b)
-        session.clear()
-        session["uid"] = b["id"]
+        anmelden(b["id"])
         return redirect(url_for("start"))
     g.user = None
     return render_template("auth/passwort_setzen.html", b=b)
