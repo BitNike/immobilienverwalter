@@ -477,7 +477,11 @@ def test_gesamter_ablauf():
     assert zeilen("q=450") == 12 and zeilen("q=Januar") == 1 and zeilen("monat=1") == 3 and zeilen("ziel=hausgeld") == 25
     assert zeilen("ziel=ruecklage") == 0 and zeilen("ohne=1") == 0  # Hausgeld braucht keinen Beleg
     assert "Keine Buchung passt zum Filter" in ok(c.get(f"/immobilien/{hid}?reiter=buchungen&ziel=ruecklage")).get_data(as_text=True)
-    assert "Gefiltert: 12 von 25 Buchungen" in ok(c.get(f"/immobilien/{hid}?reiter=buchungen&q=450")).get_data(as_text=True)
+    seite = ok(c.get(f"/immobilien/{hid}?reiter=buchungen&q=450")).get_data(as_text=True)
+    assert "Suchergebnis: 12 Treffer</strong> für „450“" in seite and "(von 25 Buchungen" in seite
+    assert 'form="bneu"' not in seite.split("<tbody>")[1]  # bei aktiver Suche keine leere Eingabezeile über den Treffern
+    assert "<mark>Januar</mark>" in ok(c.get(f"/immobilien/{hid}?reiter=buchungen&q=januar")).get_data(as_text=True)
+    assert 'form="bneu"' in ok(c.get(f"/immobilien/{hid}?reiter=buchungen")).get_data(as_text=True).split("<tbody>")[1]
     # Eigentümer ohne Wohnung mehr: Hausgeld „für alle“ kann nicht zugeordnet werden → Prüfliste
     dbcon.execute("UPDATE wohnung SET eigentuemer_id = NULL WHERE immobilie_id = ? AND eigentuemer_id = 1", (hid,))
     dbcon.commit()

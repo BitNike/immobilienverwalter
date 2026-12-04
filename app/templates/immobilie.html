@@ -132,7 +132,8 @@
     onsubmit="return jahrPruefen(this, {{ jahr }})"><input type="hidden" name="buchungsjahr"></form>
   {% endif %}
   {% if alle_buchungen|length > 5 or filter_.values()|select|list %}
-  <form method="get" class="filterzeile" action="{{ url_for('immobilie', iid=immo.id) }}">
+  {% set gefiltert = filter_.values()|select|list %}
+  <form method="get" class="filterzeile {{ 'aktiv' if gefiltert }}" action="{{ url_for('immobilie', iid=immo.id) }}">
     <input type="hidden" name="reiter" value="buchungen">
     <input type="search" name="q" value="{{ filter_.q }}" placeholder="Suchen: Text oder Betrag" aria-label="Suchen">
     <select name="ziel" aria-label="Kostenart / Ziel"><option value="">alle Kostenarten</option>
@@ -157,12 +158,20 @@
     {{ info("Eigentümer und Mietobjekt filtern die Hausgeld-Buchungen. Ein Betrag im Suchfeld (z. B. 450 oder 450,00) findet Buchungen mit genau diesem Betrag.") }}</span>
   </form>
   {% endif %}
+  {% if gefiltert %}
+  <div class="suchergebnis">
+    <a class="btn hell klein" href="{{ url_for('immobilie', iid=immo.id, reiter='buchungen') }}">{{ icon('x', 14) }}<span>Filter zurücksetzen</span></a>
+    <strong>Suchergebnis: {{ buchungen|length }} Treffer</strong>{% if filter_.q %} für „{{ filter_.q }}“{% endif %}
+    <span class="leise">(von {{ alle_buchungen|length }} Buchungen {{ jahr }}; die Summen unten gelten für die Treffer)</span>
+    {% if ist_admin %}<br><small class="leise">Neue Buchungen erfasst du nach dem Zurücksetzen in der obersten Zeile.</small>{% endif %}
+  </div>
+  {% endif %}
   <div class="tabelle">
   <table class="buchungen">
     <thead><tr><th>Datum</th><th>Beschreibung</th><th>Art</th><th>Kostenart / Ziel {{ info(("Hausgeld …: Einnahme vom Eigentümer auf das WEG-Konto, zählt nicht zu den Kosten, sondern als Vorauszahlung in der Eigentümer-Abrechnung.\n\n" if hg_opt else "") ~ "Mit einer Kostenart zählt der Betrag zu den Gebäudekosten und wird nach deren Schlüssel auf die Wohnungen verteilt; eine Einnahme mindert sie (z. B. Erstattung der Stadtwerke).\n\n„→ Rücklage“ wird nicht umgelegt: Einnahmen (PV-Anlage, Zinsen) fließen hinein, Ausgaben werden entnommen.\n\nKosten nur einer Wohnung (z. B. Heizkostenabrechnung) trägst du beim Mietobjekt ein." ~ ("\n\n„nur Haus …“: Der Betrag wird nur auf die Wohnungen dieses Hauses verteilt, z. B. eine Reparatur im Treppenhaus (Haus beim Mietobjekt unter Stammdaten eintragen)." if haeuser else "")) }}</th><th class="zahl">Betrag</th>
       <th>Bezahlt {{ info("Konto: von einem Konto der Immobilie bezahlt.\nKasse: privat ausgelegt (Hausmeisterkasse) – bleibt als „offen“ markiert, bis du sie im Reiter Hausmeisterkasse erstattest.") }}</th><th class="aktionen">Beleg</th></tr></thead>
     <tbody>
-    {% if ist_admin and not bb %}
+    {% if ist_admin and not bb and not gefiltert %}
     <tr class="in-bearbeitung">
       {{ buchung_felder('bneu', vorlage, kostenarten, BEZAHLT) }}
       <td class="aktionen">{{ beleg_knopf('bneu', vorlage) }}<button class="btn-icon" form="bneu" title="Speichern (Enter)">{{ icon('save', 16) }}</button></td>
@@ -192,7 +201,7 @@
       <td>{{ b.datum|datum(True) if b.datum else '–' }}{% if b.datum and b.datum[:4] != b.jahr|string %}<br>
         <small class="warnung" title="Belegdatum außerhalb des Abrechnungsjahres">nicht {{ b.jahr }}</small>{% if ist_admin %}<form method="post" action="{{ url_for('buchung_ins_datumsjahr', bid=b.id) }}" class="inline">
           <button class="link-knopf" title="Buchung ins Jahr {{ b.datum[:4] }} verschieben">→ {{ b.datum[:4] }}</button></form>{% endif %}{% endif %}</td>
-      <td>{{ b.text }}{% if b.notiz %}<br><small class="leise notiz">{{ b.notiz }}</small>{% endif %}</td>
+      <td>{{ b.text|markieren(filter_.q) }}{% if b.notiz %}<br><small class="leise notiz">{{ b.notiz|markieren(filter_.q) }}</small>{% endif %}</td>
       <td>{{ 'Einnahme' if b.art == 'einnahme' else 'Ausgabe' }}</td>
       <td>{{ b.ziel_text }}{% if b.ziel_zusatz %}<br><small class="leise">{{ b.ziel_zusatz }}</small>{% endif %}</td>
       <td class="zahl {{ 'gutschrift' if b.art == 'einnahme' }}">{{ '+ ' if b.art == 'einnahme' }}{{ b.betrag|eur }}</td>
@@ -229,7 +238,6 @@
     {% set ausgaben = buchungen|selectattr('art', 'equalto', 'ausgabe')|sum(attribute='betrag') %}
     {% set einnahmen = buchungen|selectattr('art', 'equalto', 'einnahme')|sum(attribute='betrag') %}
     <tfoot>
-      {% if buchungen|length != alle_buchungen|length %}<tr class="unter"><td colspan="7" class="leise">Gefiltert: {{ buchungen|length }} von {{ alle_buchungen|length }} Buchungen – die Summen gelten für die gefilterten.</td></tr>{% endif %}
       <tr><th colspan="4">Summe Ausgaben <small class="leise">({{ buchungen|selectattr('art', 'equalto', 'ausgabe')|list|length }})</small></th>
         <th class="zahl">{{ ausgaben|eur }}</th><th colspan="2"></th></tr>
       {% if einnahmen %}

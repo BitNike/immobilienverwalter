@@ -6,13 +6,13 @@ from datetime import date
 from functools import wraps
 
 from flask import Flask, abort, flash, g, redirect, request, session, url_for
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 import db
 from calc import SCHLUESSEL, de_monate, de_num, parse_date
 from icons import ICONS
 
-VERSION = "0.36.0"
+VERSION = "0.36.1"
 NAME = "Immobilienverwalter"
 URL = "https://github.com/BitNike/immobilienverwalter"  # Projektseite (Fußzeile des Briefs, Seite „Über“)
 ENTWICKLER = "Sascha Benecke"
@@ -248,6 +248,16 @@ def f_num(v, stellen=2):
 @app.template_filter("monate")
 def f_monate(v):
     return de_monate(v or 0)
+
+
+@app.template_filter("markieren")
+def f_markieren(text, q):
+    """Text mit dem Suchbegriff als <mark> (Groß-/Kleinschreibung egal); alles andere bleibt maskiert."""
+    text, q = str(text or ""), (q or "").strip()
+    if not q:
+        return text
+    teile = re.split(f"({re.escape(q)})", text, flags=re.IGNORECASE)
+    return Markup("".join(f"<mark>{escape(t)}</mark>" if i % 2 else str(escape(t)) for i, t in enumerate(teile)))
 
 
 @app.template_filter("vorschau")

@@ -373,3 +373,10 @@ table.buchungen.kasse td:nth-child(2) { min-width: 0; white-space: nowrap; }
 table.buchungen.kasse td:nth-child(3) { min-width: 180px; max-width: 340px; }
 table.buchungen.kasse td:nth-child(6) { white-space: nowrap; padding-left: 4px; }
 .kennzahlen em { font-style: normal; }
+
+/* Suche im Reiter Buchungen: aktiver Filter und Ergebnis deutlich sichtbar */
+.filterzeile.aktiv { border-color: var(--primaer); box-shadow: inset 3px 0 0 var(--primaer); }
+.suchergebnis { margin: 0 0 12px; padding: 10px 14px; background: var(--primaer-hell); border-left: 3px solid var(--primaer); }
+.suchergebnis .btn { float: right; margin: 0 0 4px 12px; }
+.suchergebnis::after { content: ''; display: block; clear: both; }
+mark { background: #fff1a8; color: inherit; padding: 0 1px; }

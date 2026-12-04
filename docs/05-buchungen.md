@@ -36,6 +36,8 @@ Datums mit dem Knopf „nach <Jahr> holen“ an.
 
 **Liste:** Ohne Filter siehst du die neuesten 15 Buchungen, darunter „Alle … Buchungen anzeigen“.
 Filter und Suche (Text oder exakter Betrag, Ziel, Art, Monat, Eigentümer, Wohnung, ohne Beleg) zeigen alle Treffer.
+Bei aktiver Suche steht über der Tabelle ein Kasten „Suchergebnis: n Treffer“ mit „Filter zurücksetzen“, der Suchbegriff
+ist in den Treffern gelb markiert, und die leere Eingabezeile ist ausgeblendet (neue Buchungen nach dem Zurücksetzen).
 Die Summen gelten immer für alle bzw. alle gefilterten Buchungen.
 
 ## Hausmeisterkasse
