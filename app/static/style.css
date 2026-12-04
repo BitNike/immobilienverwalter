@@ -365,3 +365,11 @@ table.schluessel-tabelle input[name^="g_"] { width: 100%; min-width: 180px; }
 
 /* Buchungen: Zeile zum Aufklappen der älteren Einträge */
 table.buchungen tr.mehr-zeile td { text-align: center; padding: 10px 8px; }
+
+/* Hausmeisterkasse: erste Spalte Haken, dritte Spalte Beschreibung wächst */
+table.buchungen.kasse th:nth-child(2) { width: 1%; }
+table.buchungen.kasse th:nth-child(3) { width: auto; }
+table.buchungen.kasse td:nth-child(2) { min-width: 0; white-space: nowrap; }
+table.buchungen.kasse td:nth-child(3) { min-width: 180px; max-width: 340px; }
+table.buchungen.kasse td:nth-child(6) { white-space: nowrap; padding-left: 4px; }
+.kennzahlen em { font-style: normal; }

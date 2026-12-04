@@ -40,7 +40,7 @@
 
 {% macro buchung_felder(form, b, kostenarten, BEZAHLT) -%}
 <td><input type="date" name="datum" form="{{ form }}" value="{{ b.datum or '' }}" {{ 'required' if form == 'bneu' }} {{ 'autofocus' if form == 'bneu' and request.args.get('neu') }}>
-  {% if form != 'bneu' %}<label class="erstattet" title="Nur bei „Bar ausgelegt“: wann die Auslage erstattet wurde">bar erstattet am<input type="date" name="erstattet" form="{{ form }}" value="{{ b.erstattet or '' }}"></label>{% endif %}</td>
+  {% if form != 'bneu' %}<label class="erstattet" title="Nur bei „Kasse“ (privat ausgelegt): wann die Auslage erstattet wurde">Kasse erstattet am<input type="date" name="erstattet" form="{{ form }}" value="{{ b.erstattet or '' }}"></label>{% endif %}</td>
 <td><input name="text" form="{{ form }}" value="{{ b.text or '' }}" placeholder="z. B. Lampe Flur Haus 2" required>
   <input name="notiz" class="kommentar" form="{{ form }}" value="{{ b.notiz or '' }}" placeholder="Kommentar (optional)"></td>
 <td><select name="art" form="{{ form }}">
@@ -160,7 +160,7 @@
   <div class="tabelle">
   <table class="buchungen">
     <thead><tr><th>Datum</th><th>Beschreibung</th><th>Art</th><th>Kostenart / Ziel {{ info(("Hausgeld …: Einnahme vom Eigentümer auf das WEG-Konto, zählt nicht zu den Kosten, sondern als Vorauszahlung in der Eigentümer-Abrechnung.\n\n" if hg_opt else "") ~ "Mit einer Kostenart zählt der Betrag zu den Gebäudekosten und wird nach deren Schlüssel auf die Wohnungen verteilt; eine Einnahme mindert sie (z. B. Erstattung der Stadtwerke).\n\n„→ Rücklage“ wird nicht umgelegt: Einnahmen (PV-Anlage, Zinsen) fließen hinein, Ausgaben werden entnommen.\n\nKosten nur einer Wohnung (z. B. Heizkostenabrechnung) trägst du beim Mietobjekt ein." ~ ("\n\n„nur Haus …“: Der Betrag wird nur auf die Wohnungen dieses Hauses verteilt, z. B. eine Reparatur im Treppenhaus (Haus beim Mietobjekt unter Stammdaten eintragen)." if haeuser else "")) }}</th><th class="zahl">Betrag</th>
-      <th>Bezahlt {{ info("Konto: von einem Konto der Immobilie bezahlt.\nBar: privat ausgelegt – bleibt als „offen“ markiert, bis du die Erstattung einträgst.") }}</th><th class="aktionen">Beleg</th></tr></thead>
+      <th>Bezahlt {{ info("Konto: von einem Konto der Immobilie bezahlt.\nKasse: privat ausgelegt (Hausmeisterkasse) – bleibt als „offen“ markiert, bis du sie im Reiter Hausmeisterkasse erstattest.") }}</th><th class="aktionen">Beleg</th></tr></thead>
     <tbody>
     {% if ist_admin and not bb %}
     <tr class="in-bearbeitung">
@@ -199,7 +199,7 @@
       <td>{{ BEZAHLT[b.bezahlt] }}
         {% if b.art == 'ausgabe' and b.bezahlt == 'bar' %}<br>
         {% if b.erstattet %}<small class="leise">erstattet {{ b.erstattet|datum(True) }}</small>
-        {% else %}<small class="warnung" title="Bar ausgelegt, noch nicht erstattet">offen</small>
+        {% else %}<small class="warnung" title="Privat ausgelegt, noch nicht erstattet (Hausmeisterkasse)">offen</small>
           {% if ist_admin %}<form method="post" action="{{ url_for('buchung_erstattet', bid=b.id) }}" class="inline">
             <button class="link-knopf" title="Heute von der WEG erstattet">erstattet</button></form>{% endif %}
         {% endif %}{% endif %}</td>
@@ -248,8 +248,8 @@
     {% if ist_admin %}<span class="leise">Nachträglich über den Stift anhängen.</span>{% endif %}</p>
   {% endif %}
   {% if offen_bar %}
-  <p class="warnung">Bar ausgelegt und noch nicht {{ 'von der WEG ' if immo.weg }}erstattet: {{ offen_bar|length }} Beleg{{ 'e' if offen_bar|length != 1 }},
-    zusammen {{ offen_bar|sum(attribute='betrag')|eur }}.</p>
+  <p class="warnung">Hausmeisterkasse: {{ offen_bar|length }} Auslage{{ 'n' if offen_bar|length != 1 }} {{ jahr }} noch nicht {{ 'von der WEG ' if immo.weg }}erstattet,
+    zusammen {{ offen_bar|sum(attribute='betrag')|eur }}. {% if ist_admin %}<a href="{{ url_for('immobilie', iid=immo.id, reiter='kasse') }}">Zur Hausmeisterkasse</a>{% endif %}</p>
   {% endif %}
 
   {% set dbb = request.args.get('da')|int %}
@@ -367,6 +367,89 @@
     <button class="btn hell">{{ icon('list') }}<span>Kostenarten und Schlüssel aus {{ jahr - 1 }} übernehmen</span></button>
   </form>
   {% endif %}
+</section>
+{% endif %}
+
+{% if ist_admin and aktiv == 'kasse' and kasse %}
+{% set hm = kasse.hausmeister %}
+<section class="block" id="kasse">
+  <h2>Hausmeisterkasse {{ info("Kleinbeträge, die der Hausmeister privat auslegt (Drahtbürste, Benzin, Leuchtmittel …). Jede Auslage ist eine ganz normale Buchung und wird wie jede andere auf die Gemeinschaft verteilt – sie ist nur zusätzlich als „offen“ markiert.\n\nEinmal im Jahr (oder wann du willst) hakst du die offenen Auslagen an und trägst die Erstattung ein. Die Erstattung ist keine neue Buchung, denn die Kosten sind ja schon gebucht; sonst stünden sie doppelt in der Abrechnung.\n\nDie Erstattungsliste als PDF (mit den Belegen als Anlage) dient als Nachweis für die Überweisung und die Kassenprüfung.\n\nDen Hausmeister wählst du unter Einstellungen → Hausmeisterkasse.") }}</h2>
+  <p class="leise">Hausmeister: {% if hm %}<strong>{{ person_name(hm) }}</strong>{% else %}noch keiner eingetragen{% endif %}
+    · <a href="{{ url_for('hausmeisterkasse_admin') }}">ändern</a></p>
+  <div class="kennzahlen">
+    <div class="{{ 'betont' if kasse.offen }}"><span>Offen</span><strong>{{ kasse.summe|eur }}</strong>
+      <small class="leise">{{ kasse.offen|length }} Auslage{{ 'n' if kasse.offen|length != 1 }}{% if kasse.ohne_beleg %}, <em class="warnung">{{ kasse.ohne_beleg }} ohne Beleg</em>{% endif %}</small></div>
+    <div><span>Erstattet {{ jahr }}</span><strong>{{ kasse.erstattet_jahr|eur }}</strong><small class="leise">Summe der Erstattungen im Jahr</small></div>
+    <div><span>Letzte Erstattung</span><strong>{{ kasse.letzte.datum|datum if kasse.letzte else '–' }}</strong>
+      <small class="leise">{% if kasse.letzte %}{{ kasse.letzte.summe|eur }}, {{ kasse.letzte.anzahl }} Auslage{{ 'n' if kasse.letzte.anzahl != 1 }}{% else %}noch keine{% endif %}</small></div>
+  </div>
+
+  <h3>Offene Auslagen {{ info("Alle noch nicht erstatteten Auslagen, auch aus früheren Jahren. Neue Auslage: oberste Zeile ausfüllen und mit Enter oder der Diskette speichern; sie landet als Buchung im Abrechnungsjahr und wird umgelegt. Bearbeiten über den Stift (führt in den Reiter Buchungen).") }}</h3>
+  {% set kv = kasse_vorlage %}
+  <form id="kneu" method="post" action="{{ url_for('buchung_neu', iid=immo.id) }}" enctype="multipart/form-data"
+    onsubmit="return jahrPruefen(this, {{ jahr }})"><input type="hidden" name="buchungsjahr">
+    <input type="hidden" name="reiter" value="kasse"><input type="hidden" name="art" value="ausgabe"><input type="hidden" name="bezahlt" value="bar"></form>
+  <form id="kerst" method="post" action="{{ url_for('kasse_erstatten', iid=immo.id) }}"
+    onsubmit="return confirm('Die angehakten Auslagen als erstattet eintragen?')"></form>
+  <div class="tabelle">
+  <table class="buchungen kasse">
+    <thead><tr><th><input type="checkbox" checked title="Alle an- oder abwählen" onclick="document.querySelectorAll('input[form=kerst][name=auslage]').forEach(function (c) { c.checked = this.checked; }, this)"></th>
+      <th>Datum</th><th>Beschreibung</th><th>Kostenart</th><th class="zahl">Betrag</th><th class="aktionen">Beleg</th></tr></thead>
+    <tbody>
+    <tr class="eingabe">
+      <td></td>
+      <td><input type="date" name="datum" form="kneu" value="{{ kv.datum or '' }}" required {{ 'autofocus' if request.args.get('neu') }}></td>
+      <td><input name="text" form="kneu" placeholder="z. B. Drahtbürste, Benzin Rasenmäher" required>
+        <input name="notiz" class="kommentar" form="kneu" placeholder="Kommentar (optional)"></td>
+      <td>{{ ziel_auswahl('kneu', {'ziel': kv.ziel}, kostenarten) }}
+        {% if haeuser %}<select name="haus" form="kneu" class="haus-wahl"><option value="">alle Häuser</option>
+          {% for h in haeuser %}<option value="{{ h }}">nur {{ h }}</option>{% endfor %}</select>{% endif %}</td>
+      <td class="zahl"><input class="betrag" name="betrag" form="kneu" inputmode="decimal" required></td>
+      <td class="aktionen">{{ beleg_knopf('kneu', {}) }}
+        <button class="btn-icon" form="kneu" title="Auslage speichern">{{ icon('save', 16) }}</button></td>
+    </tr>
+    {% for b in kasse.offen %}
+    <tr>
+      <td><input type="checkbox" name="auslage" value="{{ b.id }}" form="kerst" checked></td>
+      <td>{{ b.datum|datum(True) }}{% if b.jahr != jahr %}<br><small class="leise" title="Abrechnungsjahr der Buchung">{{ b.jahr }}</small>{% endif %}</td>
+      <td>{{ b.text }}{% if b.notiz %}<br><small class="leise notiz">{{ b.notiz }}</small>{% endif %}</td>
+      <td class="leise">{{ b.kostenart or 'Rücklage' }}{% if b.haus %} · {{ b.haus }}{% endif %}</td>
+      <td class="zahl">{{ b.betrag|eur }}</td>
+      <td class="aktionen">{% if b.dokument_id %}<a class="btn-icon" href="{{ url_for('dokument_anzeigen', did=b.dokument_id) }}" target="_blank" title="Beleg ansehen"{{ b.mime|vorschau }}>{{ icon('klammer', 16) }}</a>
+        {% else %}<small class="warnung" title="Kein Beleg angehängt">fehlt</small>{% endif %}
+        <a class="btn-icon" href="{{ url_for('immobilie', iid=immo.id, reiter='buchungen', buchung=b.id, jahr=b.jahr if b.jahr != jahr else None) }}" title="Bearbeiten (Reiter Buchungen)">{{ icon('edit', 16) }}</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="leise">Keine offenen Auslagen – die Kasse steht auf null.</td></tr>
+    {% endfor %}
+    </tbody>
+    {% if kasse.offen %}
+    <tfoot><tr><th colspan="4">Summe offen</th><th class="zahl">{{ kasse.summe|eur }}</th><th></th></tr></tfoot>
+    {% endif %}
+  </table>
+  </div>
+  {% if kasse.offen %}
+  <div class="knopfleiste">
+    <a class="btn hell" href="{{ url_for('kasse_liste', iid=immo.id) }}" target="_blank" title="Liste aller offenen Auslagen zur Ansicht">{{ icon('eye') }}<span>Liste ansehen</span></a>
+    <a class="btn hell" href="{{ url_for('kasse_liste', iid=immo.id, pdf=1) }}" target="_blank" title="Liste der offenen Auslagen als PDF, Belege als Anlage">{{ icon('download') }}<span>PDF der offenen Auslagen</span></a>
+    <label class="inline">erstattet am <input type="date" name="datum" form="kerst" value="{{ heute_iso }}" required></label>
+    <button class="btn" form="kerst">{{ icon('check') }}<span>Angehakte erstatten</span></button>
+    {{ info("Trägt bei den angehakten Auslagen das Erstattungsdatum ein. Danach stehen sie unter „Erstattungen“, dort gibt es die Erstattungsliste als PDF. Ein Versehen machst du dort mit „zurücknehmen“ rückgängig.") }}
+  </div>
+  {% endif %}
+
+  <h3 id="erstattungen">Erstattungen</h3>
+  {% if kasse.erstattungen %}
+  <table class="schmal">
+    <thead><tr><th>erstattet am</th><th class="zahl">Auslagen</th><th class="zahl">Summe</th><th></th></tr></thead>
+    <tbody>{% for e in kasse.erstattungen %}
+    <tr><td>{{ e.datum|datum }}</td><td class="zahl">{{ e.anzahl }}</td><td class="zahl">{{ e.summe|eur }}</td>
+      <td class="aktionen"><a class="btn-icon" href="{{ url_for('kasse_liste', iid=immo.id, datum=e.datum, pdf=1) }}" target="_blank" title="Erstattungsliste als PDF (mit Belegen)">{{ icon('download', 16) }}</a>
+        <form method="post" action="{{ url_for('kasse_rueckgaengig', iid=immo.id) }}" class="inline" onsubmit="return confirm('Erstattung vom {{ e.datum|datum }} zurücknehmen? Die Auslagen sind danach wieder offen.')">
+          <input type="hidden" name="datum" value="{{ e.datum }}"><button class="link-knopf">zurücknehmen</button></form></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="leise">Noch keine Erstattung eingetragen.</p>{% endif %}
 </section>
 {% endif %}
 

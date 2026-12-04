@@ -79,7 +79,8 @@ Ausführlich im **[Handbuch](docs/README.md)**.
 - **Immobilien und Mietobjekte** mit Wohnfläche, MEA, Eigentümer, mehreren Häusern je Immobilie und Archiv.
 - **Umlageschlüssel je Immobilie** (MEA, Wohnfläche, Einheiten, Wasserverbrauch) mit Grundlage, z. B. aus der Teilungserklärung;
   cent-genaue Verteilung. Kostenarten nach § 2 BetrKV pflegt der Administrator.
-- **Buchungen** statt Kostensummen: eine Zeile je Rechnung, mit Beleg, Barauslagen, Filter und Suche.
+- **Buchungen** statt Kostensummen: eine Zeile je Rechnung, mit Beleg, Filter und Suche.
+- **Hausmeisterkasse:** privat ausgelegte Kleinbeträge erfassen, einmal im Jahr erstatten, Erstattungsliste als PDF mit Belegen.
   **Daueraufträge** je Jahr (Jahressumme oder einzeln).
 - **Mieter** mit Ein- und Auszug, Vorauszahlungen, Mietvertragsangaben; Kosten zeitanteilig nach Monaten,
   Leerstand und nicht umlagefähige Kosten trägt der Eigentümer.

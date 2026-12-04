@@ -504,7 +504,11 @@ def immobilie(iid):
                  "(SELECT COUNT(*) FROM kosten WHERE immobilie_id = :i) AS kosten, "
                  "(SELECT COUNT(*) FROM dokument WHERE immobilie_id = :i) + "
                  "(SELECT COUNT(*) FROM ablage WHERE immobilie_id = :i) AS dokumente", {"i": iid})
-    reiter = [("uebersicht", "Übersicht"), ("buchungen", "Buchungen"), ("ruecklage", "Rücklage")]
+    import hausmeisterkasse  # erst hier: das Modul nutzt core und wird von main geladen
+    reiter = [("uebersicht", "Übersicht"), ("buchungen", "Buchungen")]
+    if ist_admin() and hausmeisterkasse.reiter_sichtbar(immo):
+        reiter.append(("kasse", "Hausmeisterkasse"))
+    reiter.append(("ruecklage", "Rücklage"))
     if ist_admin() or hauptzaehler:
         reiter.append(("zaehler", "Zähler"))
     reiter += [("vertraege", "Verträge"), ("dokumente", "Dokumente")]
@@ -526,6 +530,8 @@ def immobilie(iid):
                                              (iid, j - 1))["n"],
                            offen_bar=[b for b in alle_buchungen if b["art"] == "ausgabe" and b["bezahlt"] == "bar"
                                       and not b["erstattet"]],
+                           kasse=hausmeisterkasse.kasse(immo, j) if ist_admin() else None,
+                           kasse_vorlage=session.get("kasse_vorlage") or {}, heute_iso=date.today().isoformat(),
                            rl=ruecklage(iid, j), vertrag_unterlagen=vertrag_unterlagen(iid) if ist_admin() else {},
                            belege_jahr=belege_des_jahres(iid, j) if ist_admin() else [],
                            vorjahr_vorhanden=vorjahr_vorhanden, kostenarten=kostenarten_immobilie(immo),
@@ -681,7 +687,7 @@ def vorjahr_uebernehmen(iid):
 
 # ---------- Buchungen (Belege) ----------
 
-BEZAHLT = {"konto": "Konto", "bar": "Bar ausgelegt"}
+BEZAHLT = {"konto": "Konto", "bar": "Kasse (privat ausgelegt, Hausmeisterkasse)"}
 
 
 def kostenposition(immo, j, kostenart_id, haus=""):
@@ -791,7 +797,7 @@ def _jahr_hinweis(j):
 
 def _buchung_reiter():
     """Nach dem Speichern zurück auf den Reiter, von dem aus gebucht wurde."""
-    return "ruecklage" if request.form.get("reiter") == "ruecklage" else "buchungen"
+    return request.form.get("reiter") if request.form.get("reiter") in ("ruecklage", "kasse") else "buchungen"
 
 
 def vertrag_unterlagen(iid):
@@ -856,6 +862,8 @@ def buchung_neu(iid):
     vorlage = {"datum": vals["datum"], "art": vals["art"], "bezahlt": vals["bezahlt"], "ziel": ziel_wert(vals)}
     if _buchung_reiter() == "ruecklage":
         session["ruecklage_vorlage"] = {**vorlage, "rl_art": request.form.get("rl_art")}
+    elif _buchung_reiter() == "kasse":
+        session["kasse_vorlage"] = {"datum": vals["datum"], "ziel": ziel_wert(vals)}
     else:
         session["buchung_vorlage"] = vorlage
     _jahr_hinweis(j)

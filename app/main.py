@@ -3,6 +3,7 @@ import auth  # noqa: F401
 import dokumente  # noqa: F401
 import einstellungen  # noqa: F401
 import export  # noqa: F401
+import hausmeisterkasse  # noqa: F401
 import immobilien  # noqa: F401
 import mietkonto  # noqa: F401
 import update  # noqa: F401

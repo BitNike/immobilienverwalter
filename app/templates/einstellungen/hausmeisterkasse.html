@@ -1,0 +1,22 @@
+{% extends "einstellungen/_layout.html" %}
+{% from "_ui.html" import info, speichern %}
+{% block title %}Hausmeisterkasse{% endblock %}
+{% block panel %}
+<h1>Hausmeisterkasse {{ info("Legt der Hausmeister Kleinbeträge privat aus (Drahtbürste, Benzin, Leuchtmittel …), erfasst du sie als Buchung mit „Kasse“ bzw. direkt im Reiter Hausmeisterkasse der Immobilie. Sie werden ganz normal umgelegt und bleiben als „offen“ markiert, bis du die Erstattung einträgst.\n\nHier legst du fest, wer je Immobilie der Hausmeister ist. Er erscheint in der Erstattungsliste (PDF). Mit einem Hausmeister bekommt die Immobilie den Reiter „Hausmeisterkasse“.\n\nDer Hausmeister braucht keinen Zugang zur App: Lege ihn bei Bedarf unter „Vermieter anlegen“ mit der Gruppe „Ohne Zugang“ an.") }}</h1>
+<p class="leise">Wer legt je Immobilie Kleinbeträge aus und bekommt sie einmal im Jahr erstattet?</p>
+{% if immobilien %}
+<form method="post">
+  <table class="schmal">
+    <thead><tr><th>Immobilie</th><th>Hausmeister</th></tr></thead>
+    <tbody>{% for i in immobilien %}
+    <tr><td>{{ i.name }}</td>
+      <td><select name="hm_{{ i.id }}"><option value="">– kein Hausmeister –</option>
+        {% for b in benutzer %}<option value="{{ b.id }}" {{ 'selected' if i.hausmeister_id == b.id }}>{{ person_name(b) or b.benutzername }}{% if b.rolle == 'ohne_zugang' %} (ohne Zugang){% endif %}</option>{% endfor %}
+      </select></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <div class="knopfleiste">{{ speichern() }}</div>
+</form>
+{% else %}<p class="leise">Noch keine Immobilie angelegt.</p>{% endif %}
+<p class="leise">Fehlt der Hausmeister in der Auswahl? Unter <a href="{{ url_for('vermieter_neu') }}">Vermieter anlegen</a> mit der Gruppe „Ohne Zugang“ anlegen – nur der Name ist Pflicht.</p>
+{% endblock %}

@@ -1233,3 +1233,62 @@ def test_vertrag_beleg():
     post(c, f"/buchungen/{bid3}", data={**neu, "text": "Straßenreinigung", "betrag": "4,20", "beleg_vorhanden": f"d{dok['id']}"})
     with app.app_context():
         assert core.one("SELECT dokument_id FROM buchung WHERE id = ?", (bid3,))["dokument_id"] == dok["id"]
+
+
+def test_hausmeisterkasse():
+    """Auslagen des Hausmeisters: normale Buchung mit „Kasse“, Erstattung per Haken, Liste als PDF mit Belegen."""
+    import core
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s["uid"] = 1
+    r = c.post("/immobilien/neu", data={"name": "Kassenhof 3", "strasse": "Musterweg", "hausnummer": "3",
+                                        "plz": "12345", "ort": "Musterstadt"}, content_type="multipart/form-data")
+    iid = int(ok(r, 302).headers["Location"].rstrip("/").split("/")[-1])
+    # ohne Hausmeister und ohne Auslagen kein Reiter
+    assert "reiter=kasse" not in ok(c.get(f"/immobilien/{iid}?jahr=2026")).get_data(as_text=True)
+    # Hausmeister ohne Zugang anlegen und in den Einstellungen zuordnen
+    post(c, "/einstellungen/admin/vermieter/neu", data={"vorname": "Hans", "name": "Hausmeister", "rolle": "ohne_zugang"})
+    with app.app_context():
+        hm = core.one("SELECT id FROM benutzer WHERE name = 'Hausmeister'")["id"]
+        ka = core.one("SELECT id FROM kostenart WHERE name = 'Gartenpflege'")["id"]
+    assert f'name="hm_{iid}"' in ok(c.get("/einstellungen/admin/hausmeisterkasse")).get_data(as_text=True)
+    post(c, "/einstellungen/admin/hausmeisterkasse", data={f"hm_{iid}": str(hm)})
+    seite = ok(c.get(f"/immobilien/{iid}?reiter=kasse&jahr=2026")).get_data(as_text=True)
+    assert "Hans Hausmeister" in seite and "die Kasse steht auf null" in seite
+    # Auslagen direkt im Reiter erfassen (eine mit Beleg) und eine aus dem Vorjahr
+    r = post(c, f"/immobilien/{iid}/buchungen?jahr=2026", data={"datum": "2026-03-02", "text": "Drahtbürste", "ziel": str(ka),
+                                                                "betrag": "12,90", "art": "ausgabe", "bezahlt": "bar",
+                                                                "reiter": "kasse", "beleg": pdf_datei("Bon.pdf")},
+             content_type="multipart/form-data")
+    assert "reiter=kasse" in r.headers["Location"]
+    post(c, f"/immobilien/{iid}/buchungen?jahr=2026", data={"datum": "2026-05-10", "text": "Benzin Rasenmäher", "ziel": str(ka),
+                                                            "betrag": "20", "art": "ausgabe", "bezahlt": "bar", "reiter": "kasse"})
+    post(c, f"/immobilien/{iid}/buchungen?jahr=2025", data={"datum": "2025-12-20", "text": "Streusalz", "ziel": str(ka),
+                                                            "betrag": "7,10", "art": "ausgabe", "bezahlt": "bar"})
+    with app.app_context():
+        ids = {b["text"]: b["id"] for b in core.rows("SELECT id, text FROM buchung WHERE immobilie_id = ?", (iid,))}
+        assert core.one("SELECT betrag FROM kosten WHERE immobilie_id = ? AND jahr = 2026 AND kostenart_id = ?",
+                        (iid, ka))["betrag"] == 32.9  # ganz normal umgelegt
+    seite = ok(c.get(f"/immobilien/{iid}?reiter=kasse&jahr=2026")).get_data(as_text=True)
+    assert "40,00 €" in seite and "Streusalz" in seite and "2 ohne Beleg" in seite  # auch das Vorjahr
+    html = ok(c.get(f"/immobilien/{iid}/hausmeisterkasse/liste")).get_data(as_text=True)
+    assert "offene Auslagen" in html and "Drahtbürste" in html and "40,00 €" in html and "Hans Hausmeister" in html
+    # zwei von drei erstatten
+    r = post(c, f"/immobilien/{iid}/hausmeisterkasse/erstatten",
+             data={"auslage": [str(ids["Drahtbürste"]), str(ids["Streusalz"])], "datum": "2026-12-01"})
+    seite = ok(c.get(f"/immobilien/{iid}?reiter=kasse&jahr=2026")).get_data(as_text=True)
+    assert "20,00 €" in seite and "Streusalz" not in seite and "01.12.2026" in seite
+    r = ok(c.get(f"/immobilien/{iid}/hausmeisterkasse/liste?datum=2026-12-01&pdf=1"))
+    assert r.mimetype == "application/pdf" and len(PdfReader(io.BytesIO(r.data)).pages) >= 2  # Liste + Beleg
+    # zurücknehmen
+    post(c, f"/immobilien/{iid}/hausmeisterkasse/rueckgaengig", data={"datum": "2026-12-01"})
+    with app.app_context():
+        assert core.one("SELECT COUNT(*) AS n FROM buchung WHERE immobilie_id = ? AND erstattet IS NULL", (iid,))["n"] == 3
+    # fremde Buchung (Konto) lässt sich nicht erstatten
+    post(c, f"/immobilien/{iid}/buchungen?jahr=2026", data={"datum": "2026-06-01", "text": "Rechnung Gärtner", "ziel": str(ka),
+                                                            "betrag": "300", "art": "ausgabe", "bezahlt": "konto"})
+    with app.app_context():
+        konto = core.one("SELECT id FROM buchung WHERE text = 'Rechnung Gärtner'")["id"]
+    ok(c.post(f"/immobilien/{iid}/hausmeisterkasse/erstatten", data={"auslage": [str(konto)]}), 302)
+    with app.app_context():
+        assert core.one("SELECT erstattet FROM buchung WHERE id = ?", (konto,))["erstattet"] is None

@@ -388,6 +388,10 @@ MIGRATIONEN = [
     INSERT INTO vertrag_preis (vertrag_id, ab, betrag, arbeitspreis, grundpreis)
         SELECT id, NULL, betrag, arbeitspreis, grundpreis FROM vertrag;
     """,
+    # 26: Hausmeister je Immobilie für die Hausmeisterkasse (privat ausgelegte Kleinbeträge, einmal im Jahr erstattet)
+    """
+    ALTER TABLE immobilie ADD COLUMN hausmeister_id INTEGER REFERENCES benutzer(id) ON DELETE SET NULL;
+    """,
 ]
 
 # Vorbelegte Kostenarten (Name, Nr. § 2 BetrKV, umlagefähig, Standardschlüssel)

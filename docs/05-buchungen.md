@@ -16,11 +16,11 @@ Das ist keine Buchhaltung: Die Kontobewegungen selbst stehen auf den Kontoauszü
 | Kostenart / Ziel | Kostenart, **Erhaltungsrücklage** oder **Hausgeld** (nur bei WEG) |
 | Haus | nur sichtbar, wenn Häuser gepflegt sind: „alle Häuser“ oder „nur Haus …“ |
 | Betrag | |
-| Bezahlt | Konto oder **bar ausgelegt** (mit Datum der Erstattung) |
+| Bezahlt | **Konto** oder **Kasse** (privat ausgelegt, Hausmeisterkasse) |
 | Beleg | Foto oder PDF anhängen (Knopf mit Büroklammer) |
 
 **Enter** speichert. Datum, Art, Ziel und Bezahlt der letzten Buchung werden für die nächste vorbelegt.
-Bar Ausgelegtes bleibt als **„offen“** markiert, bis du die Erstattung einträgst.
+Privat Ausgelegtes („Kasse“) bleibt als **„offen“** markiert, bis du es in der Hausmeisterkasse erstattest.
 
 **Vorhandenen Beleg verwenden:** Fehlt der Beleg einer Buchung, führt der Link **„zuordnen“** bzw. **„aus Vertrag“** unter
 „fehlt“ in die Bearbeitung. Dort wählst du statt einer Datei unter **„oder vorhandenen …“**:
@@ -37,6 +37,26 @@ Datums mit dem Knopf „nach <Jahr> holen“ an.
 **Liste:** Ohne Filter siehst du die neuesten 15 Buchungen, darunter „Alle … Buchungen anzeigen“.
 Filter und Suche (Text oder exakter Betrag, Ziel, Art, Monat, Eigentümer, Wohnung, ohne Beleg) zeigen alle Treffer.
 Die Summen gelten immer für alle bzw. alle gefilterten Buchungen.
+
+## Hausmeisterkasse
+
+Für Kleinbeträge, die der Hausmeister aus eigener Tasche bezahlt (Drahtbürste, Benzin für den Rasenmäher,
+Leuchtmittel …) und sich einmal im Jahr von der Gemeinschaft zurückholt.
+
+1. **Hausmeister festlegen:** Einstellungen → **Hausmeisterkasse**, je Immobilie den Hausmeister wählen. Er braucht keinen
+   Zugang zur App: unter „Vermieter anlegen“ mit der Gruppe „Ohne Zugang“ anlegen, nur der Name ist Pflicht.
+   Danach hat die Immobilie den Reiter **Hausmeisterkasse**.
+2. **Auslage erfassen:** im Reiter Hausmeisterkasse die oberste Zeile ausfüllen (Datum, Beschreibung, Kostenart, Betrag,
+   Beleg) oder im Reiter Buchungen bei „Bezahlt“ **Kasse** wählen. Die Auslage ist eine ganz normale Buchung und wird
+   wie jede andere umgelegt.
+3. **Erstatten:** Der Reiter zeigt alle offenen Auslagen, auch aus dem Vorjahr, mit Summe. **„PDF der offenen
+   Auslagen“** erzeugt die Erstattungsliste mit den Belegen als Anlage und Unterschriftsfeldern. Nach der Überweisung die
+   Auslagen anhaken (alle sind vorausgewählt), Datum eintragen und **„Angehakte erstatten“** klicken. Die Kasse steht dann
+   auf null.
+
+Unter **Erstattungen** steht jede Erstattung mit Anzahl, Summe und der Liste als PDF; „zurücknehmen“ macht ein Versehen
+rückgängig. Die Erstattung selbst ist **keine Buchung**, denn die Kosten sind schon gebucht und stünden sonst doppelt in der
+Abrechnung.
 
 ## Daueraufträge
 

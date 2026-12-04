@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Hausmeisterkasse – {{ 'Erstattung vom %s' % (d.datum|datum) if d.datum else 'offene Auslagen' }}</title>
+<style>
+  @page {
+    size: A4; margin: 18mm 18mm 18mm 22mm;
+    @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-family: "Liberation Sans", Arial, sans-serif; font-size: 8pt; color: #666; }
+    {% if d.fusszeile %}@bottom-left { content: {{ d.fusszeile|tojson }}; font-family: "Liberation Sans", Arial, sans-serif; font-size: 7pt; color: #999; }{% endif %}
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Liberation Sans", Arial, Helvetica, sans-serif; font-size: 9.5pt; line-height: 1.4; color: #111; }
+  .vorschau { background: #e9ebee; padding: 24px; }
+  .vorschau .seite { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 18mm 18mm 18mm 22mm; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  .kopf { display: flex; justify-content: space-between; gap: 10mm; margin-bottom: 8mm; font-size: 8.5pt; color: #444; }
+  h1 { font-size: 13pt; margin: 0 0 4mm; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { padding: 0.9mm 1.5mm 0.9mm 0; text-align: left; vertical-align: top; font-weight: normal; }
+  .angaben { width: auto; margin-bottom: 6mm; }
+  .angaben td:first-child { color: #444; padding-right: 8mm; }
+  .liste thead th { font-weight: bold; border-bottom: 1px solid #111; padding-bottom: 1.5mm; }
+  .liste tbody tr { break-inside: avoid; }
+  .liste tbody td { border-bottom: 0.5pt solid #ddd; }
+  .liste tfoot th { font-weight: bold; border-top: 1px solid #111; padding-top: 1.5mm; }
+  .zahl { text-align: right; white-space: nowrap; }
+  .datum { white-space: nowrap; }
+  .klein { font-size: 8pt; color: #555; }
+  .fehlt { color: #a00; }
+  .unterschrift { display: flex; gap: 20mm; margin-top: 22mm; font-size: 8.5pt; color: #444; }
+  .unterschrift div { flex: 1; border-top: 0.5pt solid #111; padding-top: 1.5mm; }
+  .hinweis { margin-top: 8mm; font-size: 8pt; color: #555; }
+</style>
+</head>
+<body class="{{ 'vorschau' if vorschau }}">
+<div class="seite">
+  <div class="kopf">
+    <div>{{ d.immo.name }}{% if d.adresse %} · {{ d.adresse|join(', ') }}{% endif %}</div>
+    <div>Erstellt am {{ d.heute|datum }}</div>
+  </div>
+  <h1>Hausmeisterkasse – {{ 'Erstattung vom %s' % (d.datum|datum) if d.datum else 'offene Auslagen, Stand %s' % (d.heute|datum) }}</h1>
+  <table class="angaben">
+    <tr><td>Immobilie</td><td>{{ d.immo.name }}{% if d.adresse %}, {{ d.adresse|join(', ') }}{% endif %}</td></tr>
+    {% if d.hausmeister %}<tr><td>Ausgelegt von</td><td>{{ d.hausmeister }} (Hausmeister)</td></tr>{% endif %}
+    {% if d.liste %}<tr><td>Zeitraum</td><td>{{ d.liste[0].datum|datum }} bis {{ d.liste[-1].datum|datum }}</td></tr>{% endif %}
+    <tr><td>{{ 'Erstattet' if d.datum else 'Zu erstatten' }}</td><td><strong>{{ d.summe|eur }}</strong> ({{ d.liste|length }} Auslage{{ 'n' if d.liste|length != 1 }})</td></tr>
+  </table>
+
+  <table class="liste">
+    <thead><tr><th>Nr.</th><th>Datum</th><th>Beschreibung</th><th>Kostenart</th>{% if d.jahre|length > 1 %}<th>Abr.-Jahr</th>{% endif %}<th>Beleg</th><th class="zahl">Betrag</th></tr></thead>
+    <tbody>
+    {% for b in d.liste %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td class="datum">{{ b.datum|datum }}</td>
+      <td>{{ b.text }}{% if b.notiz %}<br><span class="klein">{{ b.notiz }}</span>{% endif %}</td>
+      <td>{{ b.kostenart or 'Rücklage' }}{% if b.haus %}, {{ b.haus }}{% endif %}</td>
+      {% if d.jahre|length > 1 %}<td>{{ b.jahr }}</td>{% endif %}
+      <td>{% if b.dokument_id %}{{ 'Anlage' if mit_belegen and not vorschau else 'vorhanden' }}{% else %}<span class="fehlt">fehlt</span>{% endif %}</td>
+      <td class="zahl">{{ b.betrag|eur }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7">Keine Auslagen.</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th colspan="{{ 6 if d.jahre|length > 1 else 5 }}">Summe</th><th class="zahl">{{ d.summe|eur }}</th></tr></tfoot>
+  </table>
+
+  <p class="hinweis">Die Auslagen sind als Buchungen in der Abrechnung der Immobilie enthalten und dort nach dem jeweiligen
+    Umlageschlüssel verteilt. Die Erstattung an den Hausmeister ist keine weitere Buchung.
+    {% if d.ohne_beleg %}<span class="fehlt">{{ d.ohne_beleg }} Auslage{{ 'n' if d.ohne_beleg != 1 }} ohne Beleg.</span>{% endif %}
+    {% if mit_belegen %}Die vorhandenen Belege sind im PDF als Anlage angehängt.{% endif %}</p>
+
+  <div class="unterschrift">
+    <div>Datum, Unterschrift {{ d.hausmeister or 'Hausmeister' }} (Betrag erhalten)</div>
+    <div>Datum, Unterschrift (geprüft und erstattet)</div>
+  </div>
+</div>
+</body>
+</html>

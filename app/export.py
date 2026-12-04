@@ -175,23 +175,14 @@ def export_brief(wid):
     return render_template("export/brief.html", d=d, vorschau=True)
 
 
-@app.post("/wohnungen/<int:wid>/export/pdf")
-def export_pdf(wid):
+def pdf_mit_anlagen(html, dokumente):
+    """PDF aus HTML, dahinter die Dateien der Dokumente (PDF oder Bild, fehlende Dateien werden übersprungen)."""
     from pypdf import PdfReader, PdfWriter
     from weasyprint import HTML
 
-    d = brief_daten(wid, request.form.get("partei", "eigentuemer"))
-    erlaubt = {doc["id"]: doc for doc in export_dokumente(d)}
-    gewaehlt = [erlaubt[int(x)] for x in request.form.getlist("dokumente") if int(x) in erlaubt]
-    teile = request.form.getlist("teile")
-    if "ruecklage" not in teile:
-        d.pop("ruecklage", None)
-    liste = belegliste(d) if "belegliste" in teile else None
-
-    html = render_template("export/brief.html", d=d, vorschau=False, anlagen=gewaehlt, belegliste=liste)
     writer = PdfWriter()
     writer.append(PdfReader(io.BytesIO(HTML(string=html, base_url=request.url_root).write_pdf())))
-    for doc in gewaehlt:
+    for doc in dokumente:
         pfad = dateien.dokument_pfad(doc["pfad"])
         if not os.path.exists(pfad):
             continue
@@ -206,6 +197,21 @@ def export_pdf(wid):
     out = io.BytesIO()
     writer.write(out)
     out.seek(0)
+    return out
+
+
+@app.post("/wohnungen/<int:wid>/export/pdf")
+def export_pdf(wid):
+    d = brief_daten(wid, request.form.get("partei", "eigentuemer"))
+    erlaubt = {doc["id"]: doc for doc in export_dokumente(d)}
+    gewaehlt = [erlaubt[int(x)] for x in request.form.getlist("dokumente") if int(x) in erlaubt]
+    teile = request.form.getlist("teile")
+    if "ruecklage" not in teile:
+        d.pop("ruecklage", None)
+    liste = belegliste(d) if "belegliste" in teile else None
+
+    html = render_template("export/brief.html", d=d, vorschau=False, anlagen=gewaehlt, belegliste=liste)
+    out = pdf_mit_anlagen(html, gewaehlt)
     name = dateien.ordnername(f"Betriebskostenabrechnung {d['jahr']} - {d['w']['bezeichnung']} - {d['partei_name']}")
     return send_file(out, mimetype="application/pdf", download_name=f"{name}.pdf",
                      as_attachment=request.form.get("aktion") == "speichern")
