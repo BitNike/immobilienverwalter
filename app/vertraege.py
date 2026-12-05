@@ -25,7 +25,7 @@ ARTEN = ["Strom (Allgemeinstrom)", "Gas", "Wasser / Abwasser", "Gebäudeversiche
          "Hausmeister", "Gartenpflege", "Wartung Heizung", "Schornsteinfeger", "Müllentsorgung", "Internet / TV",
          "Aufzug", "Rauchmelder", "Sonstiges"]
 STATUS = {"laeuft": "läuft", "bald": "bald kündigen", "endet": "endet", "gekuendigt": "gekündigt", "beendet": "beendet",
-          "unbekannt": "Daten fehlen"}
+          "unbekannt": "Laufzeit fehlt"}
 MIETARTEN = {"": "ohne Anpassung", "staffel": "Staffelmiete", "index": "Indexmiete"}
 log = logging.getLogger(__name__)
 
@@ -172,7 +172,7 @@ def vertraege(iid, wid=None, heute=None, nur_sichtbare=True, j=None):
             v.update(betrag=stand["betrag"], arbeitspreis=stand["arbeitspreis"], grundpreis=stand["grundpreis"],
                      preis_id=stand["id"], preis_ab=stand["ab"])
             i = next(k for k, p in enumerate(liste) if p["id"] == stand["id"])
-            if stand["ab"] and stand["ab"][:4] == str(j or heute.year) and i > 0:
+            if stand["ab"] and stand["ab"][:4] == str(j or heute.year) and i > 0 and liste[i - 1]["betrag"] != stand["betrag"]:
                 v["preis_vorher"] = liste[i - 1]
             v["preis_kuenftig"] = liste[i + 1:]
             # gilt der angezeigte Preis auch schon in früheren Jahren? Dann fragt das Formular bei einer Änderung nach

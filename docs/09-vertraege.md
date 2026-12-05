@@ -26,21 +26,30 @@ auch wenn der Vertrag gelöscht wird.
 **Jährliche Rechnung nur einmal hochladen:** Hat der Vertrag der Immobilie eine Kostenart, bietet das Formular beim
 Bearbeiten unter „Unterlagen“ die Auswahl **„Auch als Beleg für“** an: die Buchungen dieser Kostenart im gewählten Jahr,
 die noch keinen Beleg haben. Die erste angehängte Datei kommt dann zusätzlich als Beleg an diese Buchung (als eigene Kopie,
-Löschen an einer Stelle lässt die andere bestehen). Umgekehrt zeigt die Vertragsliste die Belege der Buchungen dieser
-Kostenart („Beleg 2026: …“, die letzten drei) auch dann, wenn du sie bei den Buchungen hochgeladen hast.
+Löschen an einer Stelle lässt die andere bestehen).
 Beispiel Gebäudeversicherung: Police und Bedingungen einmal beim Vertrag, die Beitragsrechnung jedes Jahr beim Vertrag
 mit „Auch als Beleg für“ oder direkt an der Buchung.
 
 **Unterlagen je Jahr:** Beim Anhängen wählst du unter **„gilt für“** ein Jahr oder „alle Jahre“. Die Vertragsliste zeigt
 nur Unterlagen ohne Jahr (Police, Bedingungen) und die des angezeigten Jahres, dazu nur die Belege dieses Jahres.
-Alles andere steht als „+ n Unterlagen anderer Jahre“ darunter. Im Vertragsformular unter „Vorhandene Dokumente“ lässt
+Alles andere steht als „+ n anderer Jahre“ hinter den Unterlagen. Im Vertragsformular unter „Vorhandene Dokumente“ lässt
 sich das Jahr bereits verbundener Unterlagen nachträglich ändern (auch in der Dokumentenübersicht).
+
+**Kurz gesagt:** Der Vertrag ist der Merkzettel (Preis, Laufzeit, Unterlagen). Für die Abrechnung zählt nur die
+**Buchung**, und an ihr hängt der **Beleg**. Die Vertragsliste zeigt je Vertrag zwei Dinge getrennt:
+den Stand der Buchung im angezeigten Jahr und darunter **„Unterlagen:“** – die Dateien, die beim Vertrag liegen
+(Police, Bedingungen, Beitragsrechnung).
+
+**„Laufzeit fehlt“** als Status heißt: Beginn bzw. Ablauf sind nicht eingetragen, deshalb kann die App Vertragsende
+und Kündigungsfrist nicht berechnen. Für die Buchungen ist das egal, für die Erinnerung nicht.
 
 **Vertrag und Buchungen:** Der Betrag im Vertrag ist der vereinbarte Preis, er bucht noch nichts.
 Gebucht wird im Reiter Buchungen nach Rechnung bzw. Kontoauszug, denn die tatsächlichen Beträge weichen oft ab
-(Beitragsanpassung, Nachzahlung). Hat ein Vertrag der Immobilie eine **Kostenart**, zeigt die Liste unter den Kosten:
+(Beitragsanpassung, Nachzahlung). Hat ein Vertrag der Immobilie eine **Kostenart**, zeigt die Liste unter dem Vertragsnamen:
 
-- „gebucht 2026: …“, wenn es Buchungen dieser Kostenart im Jahr gibt
+- **„✓ 2026 gebucht: … · Beleg“** (grün): erledigt – es gibt Buchungen dieser Kostenart, alle mit Beleg. „Beleg“ öffnet ihn.
+- **„2026 gebucht: …, Beleg fehlt · zuordnen“**: gebucht, aber an mindestens einer Buchung hängt noch kein Beleg;
+  „zuordnen“ öffnet diese Buchung.
 - „Dauerauftrag 2026 vorhanden, noch nicht gebucht“
 - „2026 noch nicht gebucht“ mit dem Knopf **„Als Buchung 2026 übernehmen“**: legt sofort **eine** Buchung an –
   mit Kostenart, der Summe aller Zahlungen im Jahr (z. B. 12 × 95,00 € = 1.140,00 €, auch bei einem Preiswechsel)

@@ -664,7 +664,7 @@ def test_gesamter_ablauf():
     gebucht = dbcon.execute("SELECT COUNT(*) FROM buchung WHERE immobilie_id = 1 AND jahr = 2026 AND kostenart_id = ?",
                             (ka["Gebäudeversicherung"],)).fetchone()[0]
     seite = ok(c.get("/immobilien/1?reiter=vertraege&jahr=2026")).get_data(as_text=True)
-    assert ("gebucht 2026:" in seite) if gebucht else ("2026 noch nicht gebucht" in seite and "Als Buchung 2026 übernehmen" in seite)
+    assert ("2026 gebucht:" in seite) if gebucht else ("2026 noch nicht gebucht" in seite and "Als Buchung 2026 übernehmen" in seite)
     r = post(c, f"/vertraege/{vid}/dauerauftrag")
     assert r.headers["Location"].endswith("reiter=buchungen#dauerauftraege")
     if not gebucht:
@@ -849,7 +849,7 @@ def test_gesamter_ablauf():
     assert dbcon.execute("SELECT jahr FROM ablage WHERE id = ?", (preisblatt,)).fetchone()[0] == 2025
     seite = ok(c.get("/immobilien/1?reiter=vertraege&jahr=2026")).get_data(as_text=True)
     assert "Stromvertrag</a>" in seite and "Preisblatt 2025</a>" not in seite and "Preise 2027</a>" not in seite
-    assert "+ 2 Unterlagen anderer Jahre" in seite
+    assert "+ 2 anderer Jahre" in seite
     assert "Preise 2027</a>" in ok(c.get("/immobilien/1?reiter=vertraege&jahr=2027")).get_data(as_text=True)
     c.get("/immobilien/1?jahr=2026")
     post(c, f"/vertraege/{strom}", data={**vertragsdaten, "zaehler": ["4", "5"], "unterlagen_auswahl": "1",
@@ -1235,7 +1235,8 @@ def test_vertrag_beleg():
     assert dok and dok["jahr"] == 2026 and abl and dok["pfad"] != abl["pfad"]
     assert os.path.getsize(os.path.join(TMP, "dokumente", dok["pfad"])) == os.path.getsize(os.path.join(TMP, "dokumente", abl["pfad"]))
     seite = ok(c.get(f"/immobilien/{iid}?reiter=vertraege&jahr=2026")).get_data(as_text=True)
-    assert "Beleg 2026: Beitrag Versicherung" in seite and "Beitragsrechnung" in seite
+    assert "✓ 2026 gebucht: 900,00 €" in seite and 'title="Beleg der Buchung vom' in seite and "Beitrag Versicherung" in seite
+    assert "Unterlagen:</span>" in seite and "Beitragsrechnung" in seite
     assert 'name="beleg_buchung"' not in ok(c.get(f"/immobilien/{iid}?reiter=vertraege&vertrag={vid}")).get_data(as_text=True)
     # Buchung ohne Beleg (z. B. aus dem Dauerauftrag): Unterlage des Vertrags als Beleg übernehmen
     neu = {"datum": "2026-06-01", "text": "Nachtrag Versicherung", "art": "ausgabe", "ziel": str(ka), "betrag": "50",
