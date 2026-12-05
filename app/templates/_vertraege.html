@@ -10,13 +10,13 @@
     <label>Anbieter<input name="anbieter" value="{{ v.anbieter or '' }}" placeholder="z. B. Stadtwerke"></label>
     <label>Vertragsnummer<input name="vertragsnummer" value="{{ v.vertragsnummer or '' }}"></label>
     <label>Kundennummer<input name="kundennummer" value="{{ v.kundennummer or '' }}"></label>
-    <label><span>Betrag (€){% if v.id %} {{ jahr }}{% endif %} {{ info("Der vertraglich vereinbarte Preis" ~ (", der " ~ jahr ~ " gilt" if v.id else "") ~ ". Er bucht noch nichts: Gebucht wird im Reiter Buchungen nach Rechnung bzw. Kontoauszug.\n\nMit einer Kostenart zeigt die Vertragsliste, was im Jahr gebucht ist, und bietet „Dauerauftrag anlegen“ an.") }}</span><input class="betrag" name="betrag" inputmode="decimal" value="{{ v.betrag|num if v.betrag else '' }}"></label>
+    <label><span>Betrag (€){% if v.id %} {{ jahr }}{% endif %} {{ info("Der vertraglich vereinbarte Preis" ~ (", der " ~ jahr ~ " gilt" if v.id else "") ~ ". Er bucht noch nichts: Gebucht wird im Reiter Buchungen nach Rechnung bzw. Kontoauszug.\n\nMit einer Kostenart zeigt die Vertragsliste, was im Jahr gebucht ist, und bietet „Als Buchung übernehmen“ an.") }}</span><input class="betrag" name="betrag" inputmode="decimal" value="{{ v.betrag|num if v.betrag else '' }}"></label>
     <label>Zahlweise<select name="zahlweise">{% for z, (t, _, _) in ZAHLWEISEN.items() %}<option value="{{ z }}" {{ 'selected' if (v.zahlweise or 'monatlich') == z }}>{{ t }}</option>{% endfor %}</select></label>
     {% if v.id %}
     <label><span>Neuer Preis ab {{ info("Preis erhöht (z. B. neuer Jahresbeitrag der Versicherung)? Den neuen Betrag eintragen und hier das Datum, ab dem er gilt. Der bisherige Preis bleibt für frühere Jahre erhalten. Das gilt auch für Arbeits- und Grundpreis.\n\nLeer lassen = den Preis korrigieren, der " ~ jahr ~ " gilt. Ältere Preise bearbeitest du, indem du oben das Jahr umschaltest.") }}</span><input type="date" name="preis_ab"></label>
     {% endif %}
     {% if ist_immobilie %}
-    <label><span>Kostenart {{ info("Verbindet den Vertrag mit den Buchungen dieser Kostenart: Die Liste zeigt dann, was im Jahr gebucht ist, und bietet „Dauerauftrag anlegen“ an.") }}</span><select name="kostenart_id"><option value="">– keine –</option>
+    <label><span>Kostenart {{ info("Verbindet den Vertrag mit den Buchungen dieser Kostenart: Die Liste zeigt dann, was im Jahr gebucht ist, und bietet „Als Buchung übernehmen“ an.") }}</span><select name="kostenart_id"><option value="">– keine –</option>
       {% for k in kostenarten %}<option value="{{ k.id }}" {{ 'selected' if v.kostenart_id == k.id }}>{{ k.name }}</option>{% endfor %}</select></label>
     {% endif %}
   </div>
@@ -154,9 +154,11 @@ function preisPruefen(f) {
         {% if v.gebucht %}<br><small class="leise" title="Buchungen {{ jahr }} mit der Kostenart {{ v.kostenart }}">gebucht {{ jahr }}: {{ v.gebucht|eur }}</small>
         {% elif v.dauerauftrag %}<br><small class="leise">Dauerauftrag {{ jahr }} vorhanden, noch nicht gebucht</small>
         {% else %}<br><small class="warnung">{{ jahr }} noch nicht gebucht</small>
-          {% if ist_admin and v.betrag and ZAHLWEISEN[v.zahlweise][2] %}
-          <br><form method="post" action="{{ url_for('vertrag_dauerauftrag', vid=v.id) }}" class="inline">
-            <button class="btn klein" title="Dauerauftrag für {{ jahr }} anlegen, danach bei den Buchungen prüfen und buchen">{{ icon('list', 14) }}<span>Dauerauftrag anlegen</span></button></form>
+          {% if ist_admin and v.betrag %}
+          <br><form method="post" action="{{ url_for('vertrag_buchen', vid=v.id) }}" class="inline">
+            <button class="btn klein" title="Legt eine Buchung {{ jahr }} mit dem Vertragsbetrag (Summe aller Zahlungen im Jahr) und der Kostenart an; die Vertragsunterlage {{ jahr }} wird Beleg. Danach wie jede Buchung änderbar.">{{ icon('plus', 14) }}<span>Als Buchung {{ jahr }} übernehmen</span></button></form>
+          {% if ZAHLWEISEN[v.zahlweise][1] > 1 %}<form method="post" action="{{ url_for('vertrag_dauerauftrag', vid=v.id) }}" class="inline">
+            <button class="link-knopf klein" title="Statt einer Jahresbuchung einen Dauerauftrag anlegen, z. B. um jede Zahlung einzeln zu buchen">oder Dauerauftrag</button></form>{% endif %}
           {% endif %}
         {% endif %}
       {% elif not v.wohnung_id and v.betrag and not v.kostenart_id %}<br><small class="leise" title="Ohne Kostenart ist der Vertrag nicht mit den Buchungen verbunden">ohne Kostenart</small>{% endif %}</td>

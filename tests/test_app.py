@@ -664,7 +664,7 @@ def test_gesamter_ablauf():
     gebucht = dbcon.execute("SELECT COUNT(*) FROM buchung WHERE immobilie_id = 1 AND jahr = 2026 AND kostenart_id = ?",
                             (ka["Gebäudeversicherung"],)).fetchone()[0]
     seite = ok(c.get("/immobilien/1?reiter=vertraege&jahr=2026")).get_data(as_text=True)
-    assert ("gebucht 2026:" in seite) if gebucht else ("2026 noch nicht gebucht" in seite and "Dauerauftrag anlegen" in seite)
+    assert ("gebucht 2026:" in seite) if gebucht else ("2026 noch nicht gebucht" in seite and "Als Buchung 2026 übernehmen" in seite)
     r = post(c, f"/vertraege/{vid}/dauerauftrag")
     assert r.headers["Location"].endswith("reiter=buchungen#dauerauftraege")
     if not gebucht:
@@ -710,6 +710,14 @@ def test_gesamter_ablauf():
                                             "ORDER BY von")] == [(100.0, "2026-01-01", "2026-06-01"), (120.0, "2026-07-01", "2026-12-31")]
     dbcon.execute("DELETE FROM dauerauftrag WHERE text = 'Hausmeister · Muster-Service'")
     dbcon.commit()
+    # Direkt als eine Jahresbuchung übernehmen: Summe mit Preiswechsel, Rechenweg im Kommentar, Bearbeiten-Zeile offen
+    r = post(c, f"/vertraege/{hm}/buchen")
+    b = dbcon.execute("SELECT id, datum, betrag, notiz, bezahlt, kosten_id FROM buchung "
+                      "WHERE text = 'Hausmeister · Muster-Service 2026'").fetchone()
+    assert b[1:5] == ("2026-12-01", 1320.0, "6 × 100,00 € + 6 × 120,00 € = 1.320,00 € (monatlich), aus Vertrag", "konto")
+    assert r.headers["Location"].endswith(f"buchung={b[0]}#b-{b[0]}")
+    assert dbcon.execute("SELECT betrag FROM kosten WHERE id = ?", (b[5],)).fetchone()[0] >= 1320.0  # Gebäudekosten nachgezogen
+    post(c, f"/buchungen/{b[0]}/loeschen")
     post(c, f"/vertraege/{hm}/loeschen")
     assert not dbcon.execute("SELECT 1 FROM vertrag_preis WHERE vertrag_id = ?", (hm,)).fetchone()  # ON DELETE CASCADE
     # Mietvertragsangaben am Mietverhältnis

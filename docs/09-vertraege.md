@@ -42,8 +42,13 @@ Gebucht wird im Reiter Buchungen nach Rechnung bzw. Kontoauszug, denn die tatsä
 
 - „gebucht 2026: …“, wenn es Buchungen dieser Kostenart im Jahr gibt
 - „Dauerauftrag 2026 vorhanden, noch nicht gebucht“
-- „2026 noch nicht gebucht“ mit dem Knopf **„Dauerauftrag anlegen“**: legt einen passenden Dauerauftrag
-  fürs angezeigte Jahr an, den du im Reiter Buchungen prüfst und buchst
+- „2026 noch nicht gebucht“ mit dem Knopf **„Als Buchung 2026 übernehmen“**: legt sofort **eine** Buchung an –
+  mit Kostenart, der Summe aller Zahlungen im Jahr (z. B. 12 × 95,00 € = 1.140,00 €, auch bei einem Preiswechsel)
+  und dem Rechenweg im Kommentar. Liegt beim Vertrag eine Unterlage für dieses Jahr (z. B. die Beitragsrechnung),
+  wird sie gleich als Beleg angehängt. Danach öffnet sich die Buchung zum Prüfen; weicht die Rechnung ab, den Betrag
+  einfach ändern.
+- Bei monatlicher, vierteljährlicher oder halbjährlicher Zahlung gibt es daneben **„oder Dauerauftrag“**, wenn du
+  jede Zahlung einzeln buchen möchtest.
 
 Ohne Kostenart steht dort „ohne Kostenart“, dann ist der Vertrag nicht mit den Buchungen verbunden.
 
@@ -61,7 +66,7 @@ Unter **Preisverlauf** im Formular siehst du alle Preise und kannst einzelne lö
 Preis steht in der Liste als „ab 01.01.27: …“.
 
 Ändert sich der Preis mitten im Jahr, rechnet die Kennzahl „Kosten <Jahr>“ anteilig nach Monaten, und
-„Dauerauftrag anlegen“ legt je Preis einen Dauerauftrag an (z. B. Januar bis Juni zu 100 €, Juli bis Dezember zu 120 €).
+„Als Buchung übernehmen“ rechnet beide Preise zusammen (6 × 100 € + 6 × 120 €), „oder Dauerauftrag“ legt je Preis einen Dauerauftrag an (z. B. Januar bis Juni zu 100 €, Juli bis Dezember zu 120 €).
 Die Abrechnung selbst ändert sich dadurch nicht, sie rechnet immer mit den Buchungen des Jahres.
 
 ## Mietverträge

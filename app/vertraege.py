@@ -406,27 +406,31 @@ def vertrag_loeschen(vid):
     return _zurueck(v)
 
 
-@app.post("/vertraege/<int:vid>/dauerauftrag")
-@admin_noetig
-def vertrag_dauerauftrag(vid):
-    """Dauerauftrag fürs angezeigte Jahr aus dem Vertrag anlegen – nur ein Vorschlag, gebucht wird bei den Buchungen.
-    Ändert sich der Preis im Jahr, entsteht je Preis ein Dauerauftrag; die Termine bleiben im ursprünglichen Rhythmus."""
-    v = row("SELECT * FROM vertrag WHERE id = ?", (vid,))
-    j = jahr()
+def _zahltermine(v, j):
+    """Zahltermine des Vertrags im Jahr j, gruppiert nach Preis: (Zahlweise, letzter Tag, [(Preis, [Termine])]).
+    Einmalige Verträge haben einen Termin (Beginn), wenn er in j liegt."""
     zw = ZAHLWEISEN.get(v["zahlweise"], ZAHLWEISEN["monatlich"])
-    rhythmus, liste = zw[2], preise(vid)
-    if v["wohnung_id"] or not v["kostenart_id"] or not rhythmus or not any(p["betrag"] for p in liste):
-        raise ValueError("Ein Dauerauftrag geht nur für Verträge der Immobilie mit Kostenart, Betrag und "
-                         "regelmäßiger Zahlweise.")
+    liste = preise(v["id"])
+    if v["wohnung_id"] or not v["kostenart_id"] or not any(p["betrag"] for p in liste):
+        raise ValueError("Das geht nur für Verträge der Immobilie mit Kostenart und Betrag.")
     von = max(parse_date(v["beginn"]) or date(j, 1, 1), date(j, 1, 1))
     ende = parse_date(v["gekuendigt_zum"]) or (parse_date(v["ablauf"]) if not v["verlaengerung"] else None)
     bis = min(ende, date(j, 12, 31)) if ende else date(j, 12, 31)
     if von.year != j or bis < von:
         raise ValueError(f"Der Vertrag läuft {j} nicht.")
-    termine, k = [], 0
-    while (d := plus_monate(von, k * 12 // zw[1])) <= bis:
-        termine.append(d)
-        k += 1
+    if not zw[1]:  # einmalig
+        beginn = parse_date(v["beginn"])
+        if not beginn or beginn.year != j:
+            raise ValueError(f"Die einmalige Zahlung liegt nicht in {j}.")
+        termine = [beginn]
+    else:  # Termine im Rhythmus ab Vertragsbeginn (jährlich zum 01.03. bleibt 01.03.), nur die im Jahr j
+        start, schritt, termine, k = parse_date(v["beginn"]) or von, 12 // zw[1], [], 0
+        while (d := plus_monate(start, k * schritt)) <= bis:
+            if d >= von:
+                termine.append(d)
+            k += 1
+        if not termine:
+            raise ValueError(f"Im Jahr {j} ist keine Zahlung dieses Vertrags fällig.")
     gruppen = []  # [(Preis, [Termine])], aufeinanderfolgende Termine mit demselben Preis
     for d in termine:
         p = preis_am(liste, d.isoformat())
@@ -434,6 +438,61 @@ def vertrag_dauerauftrag(vid):
             gruppen[-1][1].append(d)
         else:
             gruppen.append((p, [d]))
+    return zw, bis, gruppen
+
+
+@app.post("/vertraege/<int:vid>/buchen")
+@admin_noetig
+def vertrag_buchen(vid):
+    """Eine Buchung fürs angezeigte Jahr aus dem Vertrag: Summe aller Zahltermine (Preiswechsel im Jahr berücksichtigt),
+    Rechenweg im Kommentar, Unterlage des Vertrags für dieses Jahr als Beleg (eigene Kopie). Danach ganz normal
+    bearbeitbar – weicht die Rechnung ab, einfach den Betrag ändern."""
+    from immobilien import kosten_aus_buchungen, kostenposition
+
+    v = row("SELECT * FROM vertrag WHERE id = ?", (vid,))
+    immo = row("SELECT * FROM immobilie WHERE id = ?", (v["immobilie_id"],))
+    j = jahr()
+    zw, _, gruppen = _zahltermine(v, j)
+    gruppen = [(p, ds) for p, ds in gruppen if p["betrag"]]
+    if not gruppen:
+        raise ValueError(f"Für {j} ist kein Betrag hinterlegt.")
+    betrag = rund(sum(p["betrag"] * len(ds) for p, ds in gruppen))
+    termine = [d for _, ds in gruppen for d in ds]
+    if len(termine) == 1:
+        rechenweg = f"{zw[0]}"
+    else:
+        rechenweg = " + ".join(f"{len(ds)} × {de_num(p['betrag'])} €" for p, ds in gruppen) + f" = {de_num(betrag)} € ({zw[0]})"
+    text = " · ".join(x for x in (v["art"], v["anbieter"]) if x) + f" {j}"
+    notiz = f"{rechenweg}, aus Vertrag" + (f" {v['vertragsnummer']}" if v["vertragsnummer"] else "")
+    # Unterlage des Vertrags für dieses Jahr (neueste) als Beleg übernehmen
+    dok = None
+    a = one("SELECT * FROM ablage WHERE vertrag_id = ? AND jahr = ? ORDER BY id DESC LIMIT 1", (vid, j))
+    if a:
+        pfad, groesse = dateien.dokument_kopieren(a["pfad"], os.path.join(immo["ordner"], str(j), "Vermieter"))
+        dok = exe("INSERT INTO dokument (immobilie_id, jahr, bereich, kostenart_id, titel, pfad, mime, groesse, "
+                  "hochgeladen_von) VALUES (?, ?, 'vermieter', ?, ?, ?, ?, ?, ?)",
+                  (immo["id"], j, v["kostenart_id"], text, pfad, a["mime"], groesse, g.user["id"]))
+    kid = kostenposition(immo, j, v["kostenart_id"], "")
+    bid = exe("INSERT INTO buchung (immobilie_id, jahr, datum, text, art, kostenart_id, kosten_id, betrag, bezahlt, notiz, "
+              "dokument_id) VALUES (?, ?, ?, ?, 'ausgabe', ?, ?, ?, 'konto', ?, ?)",
+              (immo["id"], j, termine[-1].isoformat(), text, v["kostenart_id"], kid, betrag, notiz, dok))
+    kosten_aus_buchungen(kid)
+    flash(f"Buchung „{text}“ über {de_num(betrag)} € angelegt" + (" (mit Beleg aus den Vertragsunterlagen)" if dok else "")
+          + ". Weicht die Rechnung ab, den Betrag über den Stift anpassen.")
+    return redirect(url_for("immobilie", iid=immo["id"], reiter="buchungen", buchung=bid) + f"#b-{bid}")
+
+
+@app.post("/vertraege/<int:vid>/dauerauftrag")
+@admin_noetig
+def vertrag_dauerauftrag(vid):
+    """Dauerauftrag fürs angezeigte Jahr aus dem Vertrag anlegen – nur ein Vorschlag, gebucht wird bei den Buchungen.
+    Ändert sich der Preis im Jahr, entsteht je Preis ein Dauerauftrag; die Termine bleiben im ursprünglichen Rhythmus."""
+    v = row("SELECT * FROM vertrag WHERE id = ?", (vid,))
+    j = jahr()
+    zw, bis, gruppen = _zahltermine(v, j)
+    rhythmus = zw[2]
+    if not rhythmus:
+        raise ValueError("Ein Dauerauftrag geht nur bei regelmäßiger Zahlweise.")
     text = " · ".join(x for x in (v["art"], v["anbieter"]) if x)
     notiz = f"aus Vertrag {v['vertragsnummer']}".strip()
     for i, (p, ds) in enumerate(gruppen):
