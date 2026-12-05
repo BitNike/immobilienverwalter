@@ -190,13 +190,23 @@ def vertraege(iid, wid=None, heute=None, nur_sichtbare=True, j=None):
                                 rows("SELECT datum, stand FROM zaehlerstand WHERE zaehler_id = ?", (z["id"],))]
             v["zaehler_verbrauch"] = verbrauch_zeitraum(v["zaehler"], date(j, 1, 1), date(j, 12, 31))
         # Vertrag der Immobilie mit Kostenart: was im Jahr dazu gebucht ist (der Vertragsbetrag selbst bucht nichts)
-        v["gebucht"] = v["dauerauftrag"] = None
+        v["gebucht"] = v["dauerauftrag"] = v["soll"] = None
+        v["angleichen"] = False
         if j and not v["wohnung_id"] and v["kostenart_id"]:
             v["gebucht"] = rund(one("SELECT COALESCE(SUM(CASE art WHEN 'einnahme' THEN -betrag ELSE betrag END), 0) AS s "
                                     "FROM buchung WHERE immobilie_id = ? AND jahr = ? AND kostenart_id = ?",
                                     (iid, j, v["kostenart_id"]))["s"])
             v["dauerauftrag"] = bool(one("SELECT 1 FROM dauerauftrag WHERE immobilie_id = ? AND jahr = ? AND kostenart_id = ?",
                                          (iid, j, v["kostenart_id"])))
+            # weicht das Gebuchte vom Vertragspreis ab (z. B. nach einer Preisänderung)? Nur anzeigen, nie selbst ändern
+            if v["gebucht"]:
+                try:
+                    soll = vertragssumme(v, j)[0]
+                except ValueError:
+                    soll = None
+                if soll is not None and soll != v["gebucht"]:
+                    v["soll"] = soll
+                    v["angleichen"] = bool(_angleich_buchung(v, j))
         # Belege der Buchungen dieser Kostenart (nur Admin, wie bei den Buchungen) und Buchungen des Jahres ohne Beleg
         v["belege"] = v["ohne_beleg"] = []
         if nur_sichtbare and ist_admin() and not v["wohnung_id"] and v["kostenart_id"]:
@@ -441,6 +451,23 @@ def _zahltermine(v, j):
     return zw, bis, gruppen
 
 
+def vertragssumme(v, j):
+    """Was der Vertrag im Jahr j kostet: (Betrag, Kommentar mit Rechenweg, Zahltermine, Preisgruppen).
+    Preiswechsel im Jahr sind berücksichtigt. ValueError, wenn der Vertrag in j nichts kostet."""
+    zw, _, gruppen = _zahltermine(v, j)
+    gruppen = [(p, ds) for p, ds in gruppen if p["betrag"]]
+    if not gruppen:
+        raise ValueError(f"Für {j} ist kein Betrag hinterlegt.")
+    betrag = rund(sum(p["betrag"] * len(ds) for p, ds in gruppen))
+    termine = [d for _, ds in gruppen for d in ds]
+    if len(termine) == 1:
+        rechenweg = f"{zw[0]}"
+    else:
+        rechenweg = " + ".join(f"{len(ds)} × {de_num(p['betrag'])} €" for p, ds in gruppen) + f" = {de_num(betrag)} € ({zw[0]})"
+    notiz = f"{rechenweg}, aus Vertrag" + (f" {v['vertragsnummer']}" if v["vertragsnummer"] else "")
+    return betrag, notiz, termine, gruppen
+
+
 @app.post("/vertraege/<int:vid>/buchen")
 @admin_noetig
 def vertrag_buchen(vid):
@@ -452,18 +479,8 @@ def vertrag_buchen(vid):
     v = row("SELECT * FROM vertrag WHERE id = ?", (vid,))
     immo = row("SELECT * FROM immobilie WHERE id = ?", (v["immobilie_id"],))
     j = jahr()
-    zw, _, gruppen = _zahltermine(v, j)
-    gruppen = [(p, ds) for p, ds in gruppen if p["betrag"]]
-    if not gruppen:
-        raise ValueError(f"Für {j} ist kein Betrag hinterlegt.")
-    betrag = rund(sum(p["betrag"] * len(ds) for p, ds in gruppen))
-    termine = [d for _, ds in gruppen for d in ds]
-    if len(termine) == 1:
-        rechenweg = f"{zw[0]}"
-    else:
-        rechenweg = " + ".join(f"{len(ds)} × {de_num(p['betrag'])} €" for p, ds in gruppen) + f" = {de_num(betrag)} € ({zw[0]})"
+    betrag, notiz, termine, _ = vertragssumme(v, j)
     text = " · ".join(x for x in (v["art"], v["anbieter"]) if x) + f" {j}"
-    notiz = f"{rechenweg}, aus Vertrag" + (f" {v['vertragsnummer']}" if v["vertragsnummer"] else "")
     # Unterlage des Vertrags für dieses Jahr (neueste) als Beleg übernehmen
     dok = None
     a = one("SELECT * FROM ablage WHERE vertrag_id = ? AND jahr = ? ORDER BY id DESC LIMIT 1", (vid, j))
@@ -480,6 +497,44 @@ def vertrag_buchen(vid):
     flash(f"Buchung „{text}“ über {de_num(betrag)} € angelegt" + (" (mit Beleg aus den Vertragsunterlagen)" if dok else "")
           + ". Weicht die Rechnung ab, den Betrag über den Stift anpassen.")
     return redirect(url_for("immobilie", iid=immo["id"], reiter="buchungen", buchung=bid) + f"#b-{bid}")
+
+
+@app.post("/vertraege/<int:vid>/angleichen")
+@admin_noetig
+def vertrag_angleichen(vid):
+    """Die eine Buchung des angezeigten Jahres zur Kostenart des Vertrags auf den Vertragspreis setzen (nach einer
+    Preisänderung). Nur auf Klick; stammt die Buchung aus einem Dauerauftrag (Jahressumme), wird dessen Betrag mit
+    angepasst, damit er keine Abweichung meldet."""
+    from immobilien import kosten_aus_buchungen
+
+    v = row("SELECT * FROM vertrag WHERE id = ?", (vid,))
+    j = jahr()
+    betrag, notiz, _, gruppen = vertragssumme(v, j)
+    b = _angleich_buchung(v, j)
+    if not b:
+        raise ValueError("Es gibt nicht genau eine Buchung dieses Vertrags im Jahr – bitte bei den Buchungen anpassen.")
+    alt = (b["notiz"] or "").strip()
+    if alt and "aus Vertrag" not in alt:
+        notiz = f"{alt} · {notiz}"
+    exe("UPDATE buchung SET betrag = ?, notiz = ? WHERE id = ?", (betrag, notiz, b["id"]))
+    kosten_aus_buchungen(b["kosten_id"])
+    zusatz = ""
+    if b["dauerauftrag_id"]:
+        da = one("SELECT * FROM dauerauftrag WHERE id = ?", (b["dauerauftrag_id"],))
+        if da and not da["einzeln"] and len(gruppen) == 1 and da["rhythmus"] == ZAHLWEISEN.get(v["zahlweise"], ("", 0, ""))[2]:
+            exe("UPDATE dauerauftrag SET betrag = ? WHERE id = ?", (gruppen[0][0]["betrag"], da["id"]))
+            zusatz = " Der Dauerauftrag ist mit angepasst."
+        elif da:
+            zusatz = " Bitte auch den Dauerauftrag anpassen, sonst meldet er eine Abweichung."
+    flash(f"Buchung „{b['text']}“ von {de_num(b['betrag'])} € auf {de_num(betrag)} € (laut Vertrag) gesetzt.{zusatz}")
+    return redirect(url_for("immobilie", iid=v["immobilie_id"], reiter="vertraege") + f"#vertrag-{vid}")
+
+
+def _angleich_buchung(v, j):
+    """Die Buchung, die „angleichen“ ändern darf: genau eine Ausgabe-Buchung der Kostenart im Jahr (sonst None)."""
+    liste = rows("SELECT * FROM buchung WHERE immobilie_id = ? AND jahr = ? AND kostenart_id = ?",
+                 (v["immobilie_id"], j, v["kostenart_id"]))
+    return liste[0] if len(liste) == 1 and liste[0]["art"] == "ausgabe" else None
 
 
 @app.post("/vertraege/<int:vid>/dauerauftrag")

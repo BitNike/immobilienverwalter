@@ -717,6 +717,21 @@ def test_gesamter_ablauf():
     assert b[1:5] == ("2026-12-01", 1320.0, "6 × 100,00 € + 6 × 120,00 € = 1.320,00 € (monatlich), aus Vertrag", "konto")
     assert r.headers["Location"].endswith(f"buchung={b[0]}#b-{b[0]}")
     assert dbcon.execute("SELECT betrag FROM kosten WHERE id = ?", (b[5],)).fetchone()[0] >= 1320.0  # Gebäudekosten nachgezogen
+    # Buchung weicht vom Vertragspreis ab (z. B. Preis nach dem Buchen gesenkt): Liste zeigt es, „angleichen“ nur auf Klick
+    andere = dbcon.execute("SELECT COUNT(*) FROM buchung WHERE immobilie_id = 1 AND jahr = 2026 AND kostenart_id = ? AND id != ?",
+                           (ka["Hausmeister"], b[0])).fetchone()[0]
+    dbcon.execute("UPDATE buchung SET betrag = 1500, notiz = 'Rechnung alt' WHERE id = ?", (b[0],))
+    dbcon.commit()
+    seite = ok(c.get("/immobilien/1?reiter=vertraege&jahr=2026")).get_data(as_text=True)
+    assert "laut Vertrag 1.320,00 €" in seite or andere
+    if not andere:
+        assert "Buchung angleichen" in seite
+        r = post(c, f"/vertraege/{hm}/angleichen")
+        assert r.headers["Location"].endswith(f"#vertrag-{hm}")
+        assert tuple(dbcon.execute("SELECT betrag, notiz FROM buchung WHERE id = ?", (b[0],)).fetchone()) == (
+            1320.0, "Rechnung alt · 6 × 100,00 € + 6 × 120,00 € = 1.320,00 € (monatlich), aus Vertrag")
+        seite = ok(c.get("/immobilien/1?reiter=vertraege&jahr=2026")).get_data(as_text=True)
+        assert "laut Vertrag" not in seite
     post(c, f"/buchungen/{b[0]}/loeschen")
     post(c, f"/vertraege/{hm}/loeschen")
     assert not dbcon.execute("SELECT 1 FROM vertrag_preis WHERE vertrag_id = ?", (hm,)).fetchone()  # ON DELETE CASCADE

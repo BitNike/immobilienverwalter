@@ -137,7 +137,7 @@ function preisPruefen(f) {
   <thead><tr><th>Vertrag</th><th class="zahl">Kosten</th><th>Vertragsende</th><th>Kündigen bis</th><th>Status</th><th></th></tr></thead>
   <tbody>
   {% for v in vliste %}{% set t = v.termin %}
-  <tr class="{{ 'leise' if t.status == 'beendet' }}">
+  <tr id="vertrag-{{ v.id }}" class="{{ 'leise' if t.status == 'beendet' }}">
     <td><strong>{{ v.art }}</strong>{% if v.anbieter %} · {{ v.anbieter }}{% endif %}
       <br><small class="leise">{% if v.vertragsnummer %}Nr. {{ v.vertragsnummer }}{% endif %}{% if v.kundennummer %}{{ ' · ' if v.vertragsnummer }}Kd.-Nr. {{ v.kundennummer }}{% endif %}{% if v.wohnung and not wohnung_id %}{{ ' · ' if v.vertragsnummer or v.kundennummer }}{{ v.wohnung }}{% endif %}
       {% for z in v.zaehler %}<br><span title="{{ z.notiz }}">Zähler {{ z.bezeichnung or ZAEHLERARTEN[z.art] }}{% if z.nummer %} (Nr. {{ z.nummer }}){% endif %}{% if z.ausgebaut %} · ausgebaut{% endif %}</span>{% endfor %}
@@ -145,7 +145,15 @@ function preisPruefen(f) {
       {# Buchung des Jahres: erledigt (✓ mit Beleg), Beleg fehlt, Dauerauftrag oder noch nicht gebucht #}
       {% if v.gebucht is not none and t.status != 'beendet' %}
       <div class="vertrag-buchung">
-        {% if v.gebucht and not v.ohne_beleg %}
+        {% if v.soll is not none %}
+          <span class="warnung" title="Buchungen {{ jahr }} mit der Kostenart {{ v.kostenart }}">{{ jahr }} gebucht: {{ v.gebucht|eur }}, laut Vertrag {{ v.soll|eur }}</span>
+          {{ info("Die Buchung passt nicht zum Vertragspreis " ~ jahr ~ ", z. B. weil der Preis nach dem Buchen geändert wurde. Ein Vertrag ändert Buchungen nie von selbst.\n\n„Buchung angleichen“ setzt die Buchung auf den Vertragspreis (Rechenweg im Kommentar). Stimmt dagegen die Buchung (laut Rechnung), den Preis im Vertrag über den Stift korrigieren.") }}
+          {% if v.ohne_beleg %}{% set ob = v.ohne_beleg[0] %} · <a href="{{ url_for('immobilie', iid=v.immobilie_id, reiter='buchungen', buchung=ob.id) }}#b-{{ ob.id }}" title="Buchung „{{ ob.text }}“ öffnen und den Beleg anhängen">Beleg zuordnen</a>{% endif %}
+          {% for b in v.belege|unique(attribute='dokument_id') %} · <a href="{{ url_for('dokument_anzeigen', did=b.dokument_id) }}" target="_blank" title="{{ b.titel }}"{{ b.mime|vorschau }}>{{ icon('klammer', 13) }} Beleg</a>{% endfor %}
+          {% if ist_admin and v.angleichen %}<br><form method="post" action="{{ url_for('vertrag_angleichen', vid=v.id) }}" class="inline">
+            <button class="btn klein" onclick="return confirm({{ ('Buchung ' ~ jahr ~ ' von ' ~ v.gebucht|eur ~ ' auf ' ~ v.soll|eur ~ ' (laut Vertrag) setzen?')|tojson }})">{{ icon('edit', 14) }}<span>Buchung angleichen</span></button></form>
+          {% elif ist_admin %}<br><a href="{{ url_for('immobilie', iid=v.immobilie_id, reiter='buchungen', ziel=v.kostenart_id) }}">bei den Buchungen anpassen</a>{% endif %}
+        {% elif v.gebucht and not v.ohne_beleg %}
           <span class="gutschrift" title="Buchungen {{ jahr }} mit der Kostenart {{ v.kostenart }}">✓ {{ jahr }} gebucht: {{ v.gebucht|eur }}</span>
           {% for b in v.belege|unique(attribute='dokument_id') %} · <a href="{{ url_for('dokument_anzeigen', did=b.dokument_id) }}" target="_blank" title="Beleg der Buchung vom {{ b.datum|datum }}: {{ b.titel }}"{{ b.mime|vorschau }}>{{ icon('klammer', 13) }} Beleg</a>{% endfor %}
         {% elif v.gebucht %}

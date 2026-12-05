@@ -92,7 +92,7 @@ Ausführlich im **[Handbuch](docs/README.md)**.
   **Erhaltungsrücklage** als Kontoblatt mit Kontoständen.
 - **Zähler** für Wasser, Strom, Gas und Wärme mit Ablesungen und Zählertausch; Wasser nach Verbrauch verteilen.
 - **Verträge** mit Kündigungsterminen, Preisgarantie, Preisverlauf (Beitragsanpassungen je Jahr), Zählern und Unterlagen, Abgleich mit den Buchungen,
-  mit einem Klick als Buchung des Jahres übernehmen (Betrag, Kostenart, Beleg aus den Vertragsunterlagen);
+  mit einem Klick als Buchung des Jahres übernehmen (Betrag, Kostenart, Beleg aus den Vertragsunterlagen), Hinweis und „Buchung angleichen“, wenn das Gebuchte nicht mehr zum Preis passt;
   **Erinnerungen per E-Mail**.
 - **Prüfliste „Bitte prüfen“** vor dem Export: fehlende MEA, ungespeicherte Vorauszahlungen, doppelte Kosten,
   Kosten aus dem Vorjahr, die noch fehlen, und mehr.

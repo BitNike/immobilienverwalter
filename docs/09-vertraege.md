@@ -50,6 +50,11 @@ Gebucht wird im Reiter Buchungen nach Rechnung bzw. Kontoauszug, denn die tatsä
 - **„✓ 2026 gebucht: … · Beleg“** (grün): erledigt – es gibt Buchungen dieser Kostenart, alle mit Beleg. „Beleg“ öffnet ihn.
 - **„2026 gebucht: …, Beleg fehlt · zuordnen“**: gebucht, aber an mindestens einer Buchung hängt noch kein Beleg;
   „zuordnen“ öffnet diese Buchung.
+- **„2026 gebucht: …, laut Vertrag …“**: Die Buchungen passen nicht zum Vertragspreis des Jahres, meist weil der
+  Preis erst nach dem Buchen geändert wurde. Ein Vertrag ändert Buchungen nie von selbst. **„Buchung angleichen“**
+  setzt die Buchung auf den Vertragspreis (Rechenweg im Kommentar, ein Dauerauftrag mit Jahressumme wird mit
+  angepasst). Gibt es mehrere Buchungen dieser Kostenart, führt „bei den Buchungen anpassen“ zur gefilterten Liste.
+  Stimmt dagegen die Buchung (laut Rechnung), den Preis im Vertrag korrigieren.
 - „Dauerauftrag 2026 vorhanden, noch nicht gebucht“
 - „2026 noch nicht gebucht“ mit dem Knopf **„Als Buchung 2026 übernehmen“**: legt sofort **eine** Buchung an –
   mit Kostenart, der Summe aller Zahlungen im Jahr (z. B. 12 × 95,00 € = 1.140,00 €, auch bei einem Preiswechsel)
@@ -76,7 +81,8 @@ Preis steht in der Liste als „ab 01.01.27: …“.
 
 Ändert sich der Preis mitten im Jahr, rechnet die Kennzahl „Kosten <Jahr>“ anteilig nach Monaten, und
 „Als Buchung übernehmen“ rechnet beide Preise zusammen (6 × 100 € + 6 × 120 €), „oder Dauerauftrag“ legt je Preis einen Dauerauftrag an (z. B. Januar bis Juni zu 100 €, Juli bis Dezember zu 120 €).
-Die Abrechnung selbst ändert sich dadurch nicht, sie rechnet immer mit den Buchungen des Jahres.
+Die Abrechnung selbst ändert sich dadurch nicht, sie rechnet immer mit den Buchungen des Jahres. War das Jahr schon
+gebucht, zeigt die Liste danach „laut Vertrag …“ mit dem Knopf „Buchung angleichen“ (siehe oben).
 
 ## Mietverträge
 
