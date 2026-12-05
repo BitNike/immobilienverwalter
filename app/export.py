@@ -175,6 +175,26 @@ def export_brief(wid):
     return render_template("export/brief.html", d=d, vorschau=True)
 
 
+def _stempeln(seite, text):
+    """Kleinen Kasten mit Text (z. B. „Beleg Nr. 7“) oben rechts auf die Seite legen. Gedrehte Seiten bleiben
+    ungestempelt, damit der Stempel nicht quer oder außerhalb landet."""
+    from html import escape
+
+    from pypdf import PdfReader
+    from weasyprint import HTML
+
+    if seite.rotation % 360:
+        return
+    box = seite.mediabox
+    b, h = float(box.width), float(box.height)
+    stempel = HTML(string=(
+        f"<style>@page {{ size: {b}pt {h}pt; margin: 0 }} body {{ margin: 0 }}"
+        "div { position: absolute; top: 10pt; right: 12pt; padding: 3pt 7pt; background: #fff; border: 1pt solid #17325c;"
+        " color: #17325c; font: bold 9pt 'Liberation Sans', Arial, sans-serif; }</style>"
+        f"<div>{escape(text)}</div>")).write_pdf()
+    seite.merge_translated_page(PdfReader(io.BytesIO(stempel)).pages[0], float(box.left), float(box.bottom))
+
+
 def pdf_mit_anlagen(html, dokumente):
     """PDF aus HTML, dahinter die Dateien der Dokumente (PDF oder Bild, fehlende Dateien werden übersprungen)."""
     from pypdf import PdfReader, PdfWriter
@@ -187,13 +207,17 @@ def pdf_mit_anlagen(html, dokumente):
         if not os.path.exists(pfad):
             continue
         if doc["mime"] == "application/pdf":
-            writer.append(PdfReader(pfad))
+            reader = PdfReader(pfad)
         else:
             from PIL import Image, ImageOps
             buf = io.BytesIO()
             ImageOps.exif_transpose(Image.open(pfad)).convert("RGB").save(buf, "PDF", resolution=150)
             buf.seek(0)
-            writer.append(PdfReader(buf))
+            reader = PdfReader(buf)
+        start = len(writer.pages)
+        writer.append(reader)
+        if doc.get("stempel") and len(writer.pages) > start:
+            _stempeln(writer.pages[start], doc["stempel"])
     out = io.BytesIO()
     writer.write(out)
     out.seek(0)

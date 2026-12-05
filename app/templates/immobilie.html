@@ -221,7 +221,7 @@
       <td>{{ 'Einnahme' if b.art == 'einnahme' else 'Ausgabe' }}</td>
       <td>{{ b.ziel_text }}{% if b.ziel_zusatz %}<br><small class="leise">{{ b.ziel_zusatz }}</small>{% endif %}</td>
       <td class="zahl {{ 'gutschrift' if b.art == 'einnahme' }}">{{ '+ ' if b.art == 'einnahme' }}{{ b.betrag|eur }}</td>
-      <td>{{ BEZAHLT[b.bezahlt] }}
+      <td><span title="{{ BEZAHLT[b.bezahlt] }}">{{ BEZAHLT[b.bezahlt].split()[0] }}</span>
         {% if b.art == 'ausgabe' and b.bezahlt == 'bar' %}<br>
         {% if b.erstattet %}<small class="leise">erstattet {{ b.erstattet|datum(True) }}</small>
         {% else %}<small class="warnung" title="Privat ausgelegt, noch nicht erstattet (Hausmeisterkasse)">offen</small>
@@ -274,6 +274,14 @@
   {% if offen_bar %}
   <p class="warnung">Hausmeisterkasse: {{ offen_bar|length }} Auslage{{ 'n' if offen_bar|length != 1 }} {{ jahr }} noch nicht {{ 'von der WEG ' if immo.weg }}erstattet,
     zusammen {{ offen_bar|sum(attribute='betrag')|eur }}. {% if ist_admin %}<a href="{{ url_for('immobilie', iid=immo.id, reiter='kasse') }}">Zur Hausmeisterkasse</a>{% endif %}</p>
+  {% endif %}
+
+  {% if ist_admin %}
+  <div class="knopfleiste">
+    <a class="btn hell" href="{{ url_for('kassenpruefung', iid=immo.id) }}" target="_blank" title="Unterlagen für die Kassenprüfung ansehen">{{ icon('eye') }}<span>Kassenprüfung {{ jahr }}</span></a>
+    <a class="btn hell" href="{{ url_for('kassenpruefung', iid=immo.id, pdf=1) }}" target="_blank" title="Als PDF, die Belege als nummerierte Anlage">{{ icon('download') }}<span>PDF mit Belegen</span></a>
+    {{ info("Unterlagen für die Kassenprüfer in einem PDF: alle Buchungen des Jahres mit laufender Belegnummer, Summen je Kostenart, Hausgeld der Eigentümer (Soll laut Dauerauftrag gegen Eingang), Rücklage und Kontostände, Hausmeisterkasse und ein Prüfvermerk zum Unterschreiben.\n\nDie Belege hängen in der Reihenfolge der Nummern an, jeder trägt oben rechts „Beleg Nr. …“. Die Nummern ergeben sich aus der Reihenfolge nach Datum – kommt später noch eine Buchung dazu, verschieben sie sich. Das PDF deshalb erst erstellen, wenn das Jahr vollständig erfasst ist.\n\nKontobewegungen stehen nicht darin; die prüfen die Kassenprüfer an den Kontoauszügen der Bank.") }}
+  </div>
   {% endif %}
 
   {% set dbb = request.args.get('da')|int %}

@@ -86,6 +86,23 @@ Praktisch ist ein Dauerauftrag mit „einzeln buchen“, dann siehst du jede Mon
 Die Summe ersetzt in der Eigentümer-Abrechnung das von Hand eingetragene Hausgeld.
 Hausgeld zählt nicht zur Rücklage und nicht zu den Belegen.
 
+## Unterlagen für die Kassenprüfung
+
+Im Reiter Buchungen unter der Liste: **„Kassenprüfung <Jahr>“** (Ansicht) und **„PDF mit Belegen“**. Das PDF enthält:
+
+1. alle Buchungen des Jahres nach Datum, mit **laufender Belegnummer**, Kostenart, Bezahlt (Konto/Kasse) und Beleg,
+   dazu die Nummern ohne Beleg,
+2. Summen je Kostenart,
+3. bei einer WEG das Hausgeld je Eigentümer: Soll laut Dauerauftrag, eingegangen, Differenz,
+4. Rücklage (Anfang, Zuflüsse, Entnahmen, Ende) und Kontostände zum 01.01. und 31.12.,
+5. Erstattungen der Hausmeisterkasse und noch offene Auslagen,
+6. einen **Prüfvermerk** mit Platz für Bemerkungen und die Unterschriften der Kassenprüfer.
+
+Die Belege hängen in der Reihenfolge der Nummern an, jeder mit dem Stempel **„Beleg Nr. … · Jahr“** oben rechts.
+Nutzen mehrere Buchungen denselben Beleg, liegt er nur einmal bei („s. Nr. …“).
+Die Nummern ergeben sich aus dem Datum. Das PDF deshalb erst erstellen, wenn das Jahr vollständig erfasst ist.
+Kontobewegungen stehen bewusst nicht darin, die prüfen die Kassenprüfer an den Kontoauszügen der Bank.
+
 ## Erinnerung an feste Kosten
 
 Hatte eine Kostenart im Vorjahr Kosten und im angezeigten Jahr noch nicht, meldet das die Liste „Bitte prüfen“, z. B.

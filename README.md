@@ -81,6 +81,7 @@ Ausführlich im **[Handbuch](docs/README.md)**.
   cent-genaue Verteilung. Kostenarten nach § 2 BetrKV pflegt der Administrator.
 - **Buchungen** statt Kostensummen: eine Zeile je Rechnung, mit Beleg, Filter und Suche.
 - **Hausmeisterkasse:** privat ausgelegte Kleinbeträge erfassen, einmal im Jahr erstatten, Erstattungsliste als PDF mit Belegen.
+- **Kassenprüfung:** alle Buchungen eines Jahres mit Belegnummer, Summen je Kostenart, Hausgeld (Soll/Ist), Rücklage, Kontostände und Prüfvermerk in einem PDF, Belege nummeriert als Anlage.
   **Daueraufträge** je Jahr (Jahressumme oder einzeln).
 - **Mieter** mit Ein- und Auszug, Vorauszahlungen, Mietvertragsangaben; Kosten zeitanteilig nach Monaten,
   Leerstand und nicht umlagefähige Kosten trägt der Eigentümer.

@@ -1361,3 +1361,51 @@ def test_angemeldet_bleiben(monkeypatch):
     assert "Expires=" not in r.headers.get("Set-Cookie", "")
     with app.app_context():
         core.exe("UPDATE benutzer SET angemeldet_tage = 30 WHERE id = 1")
+
+
+def test_kassenpruefung():
+    """Unterlagen für die Kassenprüfung: Belegnummern, Summen, Hausgeld Soll/Ist, Rücklage, Kasse, PDF mit Stempel."""
+    import core
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s["uid"] = 1
+    r = c.post("/immobilien/neu", data={"name": "Prüfhof 5", "strasse": "Musterweg", "hausnummer": "5", "plz": "12345",
+                                        "ort": "Musterstadt", "weg": "on"}, content_type="multipart/form-data")
+    iid = int(ok(r, 302).headers["Location"].rstrip("/").split("/")[-1])
+    post(c, f"/immobilien/{iid}/wohnungen/neu", data={"bezeichnung": "P1", "wohnflaeche": "50", "mea": "500/1000",
+                                                      "eigentuemer_id": "1"})
+    with app.app_context():
+        ka = core.one("SELECT id FROM kostenart WHERE name = 'Gartenpflege'")["id"]
+        wid = core.one("SELECT id FROM wohnung WHERE immobilie_id = ?", (iid,))["id"]
+    url = f"/immobilien/{iid}/buchungen?jahr=2026"
+    post(c, url, data={"datum": "2026-03-01", "text": "Gärtner März", "ziel": str(ka), "betrag": "100", "art": "ausgabe",
+                       "bezahlt": "konto", "beleg": pdf_datei("Rechnung.pdf")}, content_type="multipart/form-data")
+    post(c, url, data={"datum": "2026-02-01", "text": "Benzin", "ziel": str(ka), "betrag": "15", "art": "ausgabe",
+                       "bezahlt": "bar"})
+    post(c, url, data={"datum": "2026-04-01", "text": "PV-Vergütung", "ziel": "ruecklage", "betrag": "50",
+                       "art": "einnahme", "bezahlt": "konto"})
+    post(c, url, data={"datum": "2026-01-05", "text": "Hausgeld Januar", "ziel": f"w{wid}", "betrag": "200",
+                       "art": "einnahme", "bezahlt": "konto"})
+    post(c, f"/immobilien/{iid}/dauerauftraege?jahr=2026", data={"text": "Hausgeld", "ziel": f"w{wid}", "art": "einnahme",
+                                                                 "betrag": "200", "rhythmus": "monat", "von": "2026-01-01",
+                                                                 "bis": "2026-12-31", "einzeln": "on"})
+    with app.app_context():  # zweite Buchung nutzt denselben Beleg mit
+        g = core.one("SELECT dokument_id FROM buchung WHERE text = 'Gärtner März'")["dokument_id"]
+        core.exe("INSERT INTO buchung (immobilie_id, jahr, datum, text, art, kostenart_id, betrag, bezahlt, dokument_id) "
+                 "VALUES (?, 2026, '2026-03-02', 'Gärtner Nachtrag', 'ausgabe', ?, 10, 'konto', ?)", (iid, ka, g))
+    seite = ok(c.get(f"/immobilien/{iid}?reiter=buchungen&jahr=2026")).get_data(as_text=True)
+    assert f"/immobilien/{iid}/kassenpruefung" in seite and "PDF mit Belegen" in seite
+    html = ok(c.get(f"/immobilien/{iid}/kassenpruefung?jahr=2026")).get_data(as_text=True)
+    assert "Unterlagen für die Kassenprüfung 2026" in html and "Prüfvermerk" in html
+    zeilen = re.findall(r'<td class="nr">(\d+)</td>\s*<td class="datum">([\d.]+)</td>\s*<td>([^<]+)', html)
+    assert [(n, t) for n, _, t in zeilen] == [("1", "Benzin"), ("2", "Gärtner März"), ("3", "Gärtner Nachtrag"),
+                                              ("4", "PV-Vergütung")]  # nach Datum, ohne Hausgeld
+    assert "s. Nr. 2" in html and "Ohne Beleg: Nr. 1, 4." in html
+    hg = html.split("Hausgeld der Eigentümer")[1].split("</table>")[0]
+    assert "2.400,00 €" in hg and "200,00 €" in hg and "2.200,00 €" in hg  # Soll 12 × 200, eingegangen 200
+    assert "Hausmeisterkasse" in html and "Noch nicht erstattet: 1 Auslage" in html
+    assert "Rücklage 31.12.2026" in html
+    r = ok(c.get(f"/immobilien/{iid}/kassenpruefung?jahr=2026&pdf=1"))
+    pdf = PdfReader(io.BytesIO(r.data))
+    assert r.mimetype == "application/pdf" and "Beleg Nr. 2 · 2026" in pdf.pages[-1].extract_text()
+    assert sum("Beleg Nr." in p.extract_text() for p in pdf.pages) == 1  # gemeinsamer Beleg nur einmal angehängt

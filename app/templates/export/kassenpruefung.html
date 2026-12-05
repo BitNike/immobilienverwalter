@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kassenprüfung {{ d.jahr }} – {{ d.immo.name }}</title>
+<style>
+  @page {
+    size: A4; margin: 18mm 16mm 18mm 20mm;
+    @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-family: "Liberation Sans", Arial, sans-serif; font-size: 8pt; color: #666; }
+    {% if d.fusszeile %}@bottom-left { content: {{ d.fusszeile|tojson }}; font-family: "Liberation Sans", Arial, sans-serif; font-size: 7pt; color: #999; }{% endif %}
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Liberation Sans", Arial, Helvetica, sans-serif; font-size: 9pt; line-height: 1.4; color: #111; }
+  .vorschau { background: #e9ebee; padding: 24px; }
+  .vorschau .seite { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 18mm 16mm 18mm 20mm; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  .kopf { display: flex; justify-content: space-between; gap: 10mm; margin-bottom: 6mm; font-size: 8.5pt; color: #444; }
+  h1 { font-size: 14pt; margin: 0 0 4mm; }
+  h2 { font-size: 11pt; margin: 8mm 0 2.5mm; break-after: avoid; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { padding: 0.8mm 1.5mm 0.8mm 0; text-align: left; vertical-align: top; font-weight: normal; }
+  .angaben { width: auto; margin-bottom: 2mm; }
+  .angaben td:first-child { color: #444; padding-right: 8mm; }
+  .liste thead th { font-weight: bold; border-bottom: 1px solid #111; padding-bottom: 1.2mm; }
+  .liste tbody tr { break-inside: avoid; }
+  .liste tbody td { border-bottom: 0.5pt solid #ddd; }
+  .liste tfoot th { font-weight: bold; padding-top: 1.2mm; }
+  .liste tfoot tr:first-child th { border-top: 1px solid #111; }
+  .zahl { text-align: right; white-space: nowrap; }
+  .nr, .datum { white-space: nowrap; }
+  .klein { font-size: 7.5pt; color: #555; }
+  .fehlt { color: #a00; }
+  .plus { color: #1d6b3a; }
+  .leise { color: #555; }
+  .hinweis { margin-top: 3mm; font-size: 8pt; color: #555; }
+  .vermerk { break-inside: avoid; margin-top: 10mm; }
+  .vermerk .zeilen div { border-bottom: 0.5pt solid #111; height: 8mm; }
+  .unterschrift { display: flex; gap: 12mm; margin-top: 16mm; font-size: 8pt; color: #444; }
+  .unterschrift div { flex: 1; border-top: 0.5pt solid #111; padding-top: 1.5mm; }
+</style>
+</head>
+<body class="{{ 'vorschau' if vorschau }}">
+<div class="seite">
+  <div class="kopf">
+    <div>{{ d.immo.name }}{% if d.adresse %} · {{ d.adresse|join(', ') }}{% endif %}</div>
+    <div>Erstellt am {{ d.heute|datum }}</div>
+  </div>
+  <h1>Unterlagen für die Kassenprüfung {{ d.jahr }}</h1>
+  <table class="angaben">
+    <tr><td>Immobilie</td><td>{{ d.immo.name }}{% if d.adresse %}, {{ d.adresse|join(', ') }}{% endif %}</td></tr>
+    <tr><td>Zeitraum</td><td>01.01.{{ d.jahr }} bis 31.12.{{ d.jahr }}</td></tr>
+    <tr><td>Buchungen</td><td>{{ d.buchungen|length }} (Ausgaben {{ d.ausgaben|eur }}, Einnahmen {{ d.einnahmen|eur }})
+      {%- if d.ohne_beleg %}, <span class="fehlt">{{ d.ohne_beleg|length }} ohne Beleg</span>{% endif %}</td></tr>
+    {% if d.hausgeld %}<tr><td>Hausgeld</td><td>{{ d.hausgeld_anzahl }} Zahlung{{ 'en' if d.hausgeld_anzahl != 1 }}, zusammen {{ d.hausgeld_summe|eur }}</td></tr>{% endif %}
+    {% if d.rl.vorhanden %}<tr><td>Rücklage 31.12.</td><td>{{ d.rl.ende|eur }}</td></tr>{% endif %}
+  </table>
+  <p class="hinweis">Die Belegnummer ist die laufende Nummer der Buchung. Die Belege liegen in dieser Reihenfolge als Anlage bei
+    und tragen oben rechts ihre Nummer. Die Kontobewegungen selbst stehen auf den Kontoauszügen der Bank.</p>
+
+  <h2>1. Buchungen {{ d.jahr }}</h2>
+  <table class="liste">
+    <thead><tr><th>Nr.</th><th>Datum</th><th>Beschreibung</th><th>Kostenart / Ziel</th><th>Bezahlt</th><th>Beleg</th><th class="zahl">Betrag</th></tr></thead>
+    <tbody>
+    {% for b in d.buchungen %}
+    <tr>
+      <td class="nr">{{ b.nr }}</td>
+      <td class="datum">{{ b.datum|datum if b.datum else '–' }}</td>
+      <td>{{ b.text }}{% if b.notiz %}<br><span class="klein">{{ b.notiz }}</span>{% endif %}</td>
+      <td>{{ b.ziel }}</td>
+      <td>{{ 'Kasse' if b.bezahlt == 'bar' else 'Konto' }}{% if b.bezahlt == 'bar' and b.erstattet %}<br><span class="klein">erstattet {{ b.erstattet|datum }}</span>{% endif %}</td>
+      <td>{% if b.beleg %}{{ b.beleg }}{% else %}<span class="fehlt">fehlt</span>{% endif %}</td>
+      <td class="zahl {{ 'plus' if b.art == 'einnahme' }}">{{ '+ ' if b.art == 'einnahme' }}{{ b.betrag|eur }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7">Keine Buchungen in {{ d.jahr }}.</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><th colspan="6">Summe Ausgaben</th><th class="zahl">{{ d.ausgaben|eur }}</th></tr>
+      <tr><th colspan="6">Summe Einnahmen</th><th class="zahl plus">+ {{ d.einnahmen|eur }}</th></tr>
+    </tfoot>
+  </table>
+  {% if d.ohne_beleg %}
+  <p class="hinweis fehlt">Ohne Beleg: Nr. {{ d.ohne_beleg|map(attribute='nr')|join(', ') }}.</p>
+  {% endif %}
+
+  <h2>2. Summen je Kostenart</h2>
+  <table class="liste">
+    <thead><tr><th>Kostenart / Ziel</th><th class="zahl">Buchungen</th><th class="zahl">Ausgaben</th><th class="zahl">Einnahmen</th></tr></thead>
+    <tbody>{% for k in d.je_art %}
+      <tr><td>{{ k.name }}</td><td class="zahl">{{ k.anzahl }}</td><td class="zahl">{{ k.ausgaben|eur if k.ausgaben else '–' }}</td>
+        <td class="zahl plus">{{ ('+ ' ~ k.einnahmen|eur) if k.einnahmen else '–' }}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><th>Summe</th><th class="zahl">{{ d.buchungen|length }}</th><th class="zahl">{{ d.ausgaben|eur }}</th><th class="zahl plus">+ {{ d.einnahmen|eur }}</th></tr></tfoot>
+  </table>
+
+  {% if d.hausgeld %}
+  <h2>3. Hausgeld der Eigentümer</h2>
+  <table class="liste">
+    <thead><tr><th>Eigentümer</th><th>Wohnung(en)</th><th class="zahl">Zahlungen</th><th class="zahl">Soll laut Dauerauftrag</th><th class="zahl">Eingegangen</th><th class="zahl">Differenz</th></tr></thead>
+    <tbody>{% for h in d.hausgeld %}
+      <tr><td>{{ h.name }}</td><td>{{ h.wohnungen }}</td><td class="zahl">{{ h.anzahl }}</td>
+        <td class="zahl">{{ h.soll|eur if h.soll is not none else '–' }}</td><td class="zahl">{{ h.ist|eur }}</td>
+        <td class="zahl {{ 'fehlt' if h.differenz and h.differenz < 0 }}">{% if h.differenz is none %}–{% elif h.differenz|abs < 0.005 %}0,00 €{% else %}{{ '+ ' if h.differenz > 0 }}{{ h.differenz|eur }}{% endif %}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><th colspan="4">Summe</th><th class="zahl">{{ d.hausgeld_summe|eur }}</th><th></th></tr></tfoot>
+  </table>
+  <p class="hinweis">Soll = Summe der Hausgeld-Daueraufträge des Jahres. Negative Differenz = weniger eingegangen als vereinbart.</p>
+  {% endif %}
+
+  {% set n = 4 if d.hausgeld else 3 %}
+  {% if d.rl.vorhanden or d.konten.liste %}
+  <h2>{{ n }}. Rücklage und Kontostände</h2>
+  {% if d.rl.vorhanden %}
+  <table class="liste">
+    <tbody>
+      <tr><td>Anfangsbestand 01.01.{{ d.jahr }}</td><td class="zahl">{{ d.rl.anfang|eur if d.rl.anfang is not none else 'nicht eingetragen' }}</td></tr>
+      <tr><td>Zuflüsse (Zuführungen und Einnahmen)</td><td class="zahl plus">+ {{ d.rl.zufluesse|eur }}</td></tr>
+      <tr><td>Entnahmen</td><td class="zahl">− {{ d.rl.abfluesse|eur }}</td></tr>
+    </tbody>
+    <tfoot><tr><th>Rücklage 31.12.{{ d.jahr }}</th><th class="zahl">{{ d.rl.ende|eur }}</th></tr></tfoot>
+  </table>
+  {% endif %}
+  {% if d.konten.liste %}
+  <table class="liste" style="margin-top: 4mm">
+    <thead><tr><th>Konto</th><th>IBAN</th><th class="zahl">Stand 01.01.</th><th class="zahl">Stand 31.12.</th></tr></thead>
+    <tbody>{% for k in d.konten.liste %}
+      <tr><td>{{ k.name }}{% if k.ruecklage %} <span class="klein">(Rücklage)</span>{% endif %}</td><td>{{ k.iban or '' }}</td>
+        <td class="zahl">{{ k.anfang.betrag|eur if k.anfang else '–' }}</td>
+        <td class="zahl">{{ k.ende.betrag|eur if k.ende else '–' }}{% if k.ende and k.ende.datum[5:] != '12-31' %}<br><span class="klein">am {{ k.ende.datum|datum }}</span>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><th colspan="2">Summe</th><th class="zahl">{{ d.konten.anfang|eur }}</th><th class="zahl">{{ d.konten.ende|eur }}</th></tr></tfoot>
+  </table>
+  <p class="hinweis">Stände laut Kontoauszug, abzugleichen mit den Auszügen der Bank.</p>
+  {% endif %}
+  {% set n = n + 1 %}
+  {% endif %}
+
+  {% if d.erstattungen or d.kasse_offen %}
+  <h2>{{ n }}. Hausmeisterkasse</h2>
+  <p class="leise">Privat ausgelegte Kleinbeträge{% if d.hausmeister %} ({{ d.hausmeister }}){% endif %}. Sie sind oben als Buchungen
+    mit „Kasse“ enthalten; die Erstattung ist keine weitere Buchung.</p>
+  {% if d.erstattungen %}
+  <table class="liste">
+    <thead><tr><th>Erstattet am</th><th class="zahl">Auslagen</th><th class="zahl">Summe</th></tr></thead>
+    <tbody>{% for e in d.erstattungen %}<tr><td>{{ e.datum|datum }}</td><td class="zahl">{{ e.anzahl }}</td><td class="zahl">{{ e.summe|eur }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% if d.kasse_offen %}
+  <p class="hinweis">Noch nicht erstattet: {{ d.kasse_offen|length }} Auslage{{ 'n' if d.kasse_offen|length != 1 }} aus {{ d.jahr }}
+    (Nr. {{ d.kasse_offen|map(attribute='nr')|join(', ') }}), zusammen {{ d.kasse_offen_summe|eur }}.</p>
+  {% endif %}
+  {% endif %}
+
+  <div class="vermerk">
+    <h2>Prüfvermerk</h2>
+    <p>Die Kasse {{ 'der Gemeinschaft ' if d.immo.weg }}für das Jahr {{ d.jahr }} wurde anhand dieser Unterlagen, der Belege und der Kontoauszüge geprüft.</p>
+    <p class="leise">Bemerkungen:</p>
+    <div class="zeilen"><div></div><div></div><div></div></div>
+    <div class="unterschrift">
+      <div>Ort, Datum</div>
+      <div>Unterschrift Kassenprüfer/in</div>
+      <div>Unterschrift Kassenprüfer/in</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
