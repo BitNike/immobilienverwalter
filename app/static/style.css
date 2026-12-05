@@ -198,6 +198,8 @@ table.rl-blatt tr.anfang td { background: var(--flaeche); }
 .kennzahlen .betont { border-color: var(--primaer); background: var(--primaer-hell); }
 form.schmal { max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
 .knopfleiste { display: flex; gap: 10px; align-items: center; margin: 14px 0; flex-wrap: wrap; }
+.knopfleiste label.nebeneinander { flex-direction: row; align-items: center; gap: 8px; white-space: nowrap; }
+.knopfleiste label.nebeneinander input { width: auto; }
 .knopfleiste.senkrecht { flex-direction: column; align-items: stretch; }
 
 /* Buttons: dunkelblau mit weißer Schrift/Icon */

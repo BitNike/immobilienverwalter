@@ -117,7 +117,7 @@ def rueckstaende(wohnungen):
             miete = monatsmiete(mv)
             if miete and stand >= 2 * miete - 0.005:
                 text += " – mehr als zwei Monatsmieten. Vor einer Kündigung (§ 543 BGB) rechtlich beraten lassen."
-            punkte.append({"text": text + ".", "art": "hinweis",
+            punkte.append({"text": text if text.endswith(".") else text + ".", "art": "hinweis",
                            "link": url_for("wohnung", wid=w["id"], reiter="mietkonto", jahr=date.today().year)
                            + f"#mk{mv['id']}"})
     return punkte

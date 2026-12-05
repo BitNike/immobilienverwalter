@@ -474,7 +474,7 @@
   <div class="knopfleiste">
     <a class="btn hell" href="{{ url_for('kasse_liste', iid=immo.id) }}" target="_blank" title="Liste aller offenen Auslagen zur Ansicht">{{ icon('eye') }}<span>Liste ansehen</span></a>
     <a class="btn hell" href="{{ url_for('kasse_liste', iid=immo.id, pdf=1) }}" target="_blank" title="Liste der offenen Auslagen als PDF, Belege als Anlage">{{ icon('download') }}<span>PDF der offenen Auslagen</span></a>
-    <label class="inline">erstattet am <input type="date" name="datum" form="kerst" value="{{ heute_iso }}" required></label>
+    <label class="nebeneinander">erstattet am <input type="date" name="datum" form="kerst" value="{{ heute_iso }}" required></label>
     <button class="btn" form="kerst">{{ icon('check') }}<span>Angehakte erstatten</span></button>
     {{ info("Trägt bei den angehakten Auslagen das Erstattungsdatum ein. Danach stehen sie unter „Erstattungen“, dort gibt es die Erstattungsliste als PDF. Ein Versehen machst du dort mit „zurücknehmen“ rückgängig.") }}
   </div>

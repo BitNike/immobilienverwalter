@@ -1181,6 +1181,7 @@ def test_mietkonto():
         assert nk["soll"] > 0 and k["stand"] == round(255 + nk["soll"], 2)
     assert "Mietrückstand Lea Beispiel" in ok(c.get(f"/wohnungen/{wid}")).get_data(as_text=True)
     assert "Mietrückstand Lea Beispiel" in ok(c.get(f"/immobilien/{iid}")).get_data(as_text=True)
+    assert "lassen.." not in ok(c.get(f"/wohnungen/{wid}")).get_data(as_text=True)  # kein doppelter Punkt
 
     druck = ok(c.get(f"/mieter/{mid}/mietkonto/druck?jahr=2026")).get_data(as_text=True)
     assert "Mietkonto 2026" in druck and "Mahngebühr" in druck and "Übertrag aus 2025" in druck
