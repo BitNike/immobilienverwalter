@@ -64,6 +64,13 @@
     knopf.setAttribute('aria-expanded', String(!zu));
   }
 
+  // Leeres Datumsfeld mit data-start (Mietkonto): beim Anklicken den Monatsersten der Zeile vorgeben, damit der Kalender
+  // im richtigen Monat aufgeht. Nur Maus/Antippen: Wer mit Tab durchgeht, trägt nicht versehentlich ein Datum ein.
+  document.addEventListener('pointerdown', function (e) {
+    var feld = e.target.closest && e.target.closest('input[type=date][data-start]');
+    if (feld && !feld.value) feld.value = feld.dataset.start;
+  }, true);
+
   // Lange Kommentare bei Dokumenten: „mehr anzeigen“ nur, wenn wirklich Text abgeschnitten ist
   (function () {
     var alle = document.querySelectorAll('.kommentar');

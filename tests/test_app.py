@@ -1187,6 +1187,7 @@ def test_mietkonto():
         def kto(heute=date(2026, 1, 15), bis=None):
             return mietkonto.konto(core.one("SELECT * FROM mietverhaeltnis WHERE id = ?", (mid,)), bis, heute)
     seite = ok(c.get(f"/wohnungen/{wid}?reiter=mietkonto&jahr=2026")).get_data(as_text=True)
+    assert 'name="m5_datum" value="" data-start="2026-05-01"' in seite  # Kalender öffnet im Monat der Zeile
     assert "Mietkonto 2026" in seite and "Noch keine Zahlung eingetragen" in seite and "750,00" in seite
     with app.app_context():
         assert kto()["stand"] == 0 and kto()["beginn"] is None  # ohne Zahlung zählt nichts

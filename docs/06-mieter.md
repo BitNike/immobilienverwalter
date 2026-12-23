@@ -71,6 +71,8 @@ So funktioniert es:
   als nicht bezahlt; frühere Monate zählen nicht. Du musst also nicht rückwirkend alle Jahre nachtragen.
 - **„Fällige Monate als bezahlt eintragen“** trägt bei allen fälligen Monaten ohne Zahlung das Soll ein. Danach pflegst du nur
   noch die Ausreißer. Vorhandene Einträge bleiben unverändert.
+- **Datum:** Klickst du bei einem Monat in das leere Feld „am“, steht dort der Monatserste und der Kalender öffnet sich in
+  diesem Monat. Dann nur noch den richtigen Tag wählen.
 - Ändert sich die Miete im Mietverhältnis, behalten die bereits fälligen Monate ihr bisheriges Soll.
 - **Weitere Forderung oder Gutschrift:** z. B. eine Mahngebühr. Das Ergebnis der Betriebskostenabrechnung des Vorjahres
   übernimmst du mit einem Klick („Ins Mietkonto übernehmen“); ein Guthaben steht mit Minus darin.

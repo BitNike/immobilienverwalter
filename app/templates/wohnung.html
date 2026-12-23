@@ -302,7 +302,7 @@
         {% endif %}
         {% if darf %}
         <td class="zahl"><input class="betrag" form="{{ fid }}" name="{{ p }}gezahlt" inputmode="decimal" value="{{ z.gezahlt|num if z.gezahlt is not none else '' }}"></td>
-        <td><input type="date" form="{{ fid }}" name="{{ p }}datum" value="{{ z.datum or '' }}"></td>
+        <td><input type="date" form="{{ fid }}" name="{{ p }}datum" value="{{ z.datum or '' }}"{% if z.monat %} data-start="{{ '%d-%02d-01' % (jahr, z.monat) }}"{% endif %}></td>
         {% else %}
         <td class="zahl">{{ z.gezahlt|eur if z.gezahlt is not none else '–' }}</td><td>{{ z.datum|datum }}</td>
         {% endif %}
