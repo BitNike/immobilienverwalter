@@ -323,48 +323,89 @@ onsubmit="var o = {{ vorhanden|tojson|forceescape }}[this.kostenart_id.value]; r
 </div>
 {%- endmacro %}
 
-{% macro dokumentliste(dokumente, darf_loeschen=False) -%}
+{# Kommentar auf zwei Zeilen gekürzt; „mehr anzeigen“ blendet das Skript in base.html nur ein, wenn Text fehlt #}
+{% macro kommentar(text) -%}
+{% if text %}<div class="kommentar"><div class="kommentar-text">{{ text }}</div><button type="button" class="mehr" aria-expanded="false" hidden>mehr anzeigen</button></div>{% endif %}
+{%- endmacro %}
+
+{# Bearbeiten-Zeile eines Dokuments (Übersicht und Reiter Dokumente); typ = 'beleg' oder 'ablage' #}
+{% macro dokument_formular(d, typ, spalten, zurueck, admin=False) -%}
+<tr class="in-bearbeitung" id="d-{{ typ }}-{{ d.id }}"><td colspan="{{ spalten }}">
+  <form method="post" action="{{ url_for('dokument_bearbeiten', typ=typ, did=d.id) }}">
+    <input type="hidden" name="next" value="{{ zurueck }}">
+    <div class="raster">
+      <label>Titel<input name="titel" value="{{ d.titel }}" required></label>
+      {% if typ == 'ablage' %}
+      <label>Kategorie<select name="kategorie">{% for k, t in ablage_kategorien().items() %}<option value="{{ k }}" {{ 'selected' if k == d.kategorie }}>{{ t }}</option>{% endfor %}</select></label>
+      <label>Jahr<input type="number" name="jahr" value="{{ d.jahr or '' }}" min="1900" max="2200" placeholder="optional"></label>
+      {% endif %}
+      <label class="breit">Kommentar<textarea name="notiz" rows="3" class="waechst">{{ d.notiz }}</textarea></label>
+    </div>
+    {% if typ == 'ablage' and admin %}<input type="hidden" name="intern_feld" value="1">
+    <label class="haken"><input type="checkbox" name="intern" {{ 'checked' if d.intern }}> nur für Administrator sichtbar</label>{% endif %}
+    {{ speichern() }} <a class="btn hell" href="{{ zurueck }}">{{ icon('x') }}<span>Abbrechen</span></a>
+  </form>
+</td></tr>
+{%- endmacro %}
+
+{# Adresse der aktuellen Seite, mit dok = Dokument zum Bearbeiten bzw. ohne #}
+{% macro dok_adresse(schluessel, bearbeiten) -%}
+{{ url_for(request.endpoint, **dict(request.args.to_dict(), dok=(schluessel if bearbeiten else none), **request.view_args)) }}#d-{{ schluessel }}
+{%- endmacro %}
+
+{% macro dokumentliste(dokumente, darf=False, admin=False) -%}
 {% if dokumente %}
-<table>
+<div class="tabelle"><table class="doku-liste">
   <thead><tr><th>Ordner</th><th>Dokument</th><th>Kostenart</th><th class="zahl">Größe</th><th></th></tr></thead>
   <tbody>
   {% for d in dokumente %}
-  <tr>
+  {% set schluessel = 'beleg-%d'|format(d.id) %}
+  {% set darf_dies = darf and (admin or d.wohnung_id or d.mv_wohnung) %}
+  {% if darf_dies and request.args.get('dok') == schluessel %}{{ dokument_formular(d, 'beleg', 5, dok_adresse(schluessel, False), admin) }}{% else %}
+  <tr id="d-{{ schluessel }}">
     <td class="leise">{{ icon('folder', 15) }} {% if d.bereich == 'vermieter' %}Vermieter{% elif d.bereich == 'mieterordner' %}Mieter / {{ d.mv_ordner }}{% else %}Mieter{% endif %}</td>
     <td><a href="{{ url_for('dokument_anzeigen', did=d.id) }}" target="_blank"{{ d.mime|vorschau }}>{{ icon('file', 15) }} {{ d.titel }}</a>
-      {% if d.notiz %}<br><small class="leise notiz">{{ d.notiz }}</small>{% endif %}</td>
+      {{ kommentar(d.notiz) }}</td>
     <td>{{ d.kostenart or '' }}</td>
     <td class="zahl leise">{{ [(d.groesse / 1024)|round|int, 1]|max }} KB</td>
-    <td class="aktionen">{% if darf_loeschen %}{{ loeschen(url_for('dokument_loeschen', did=d.id), 'Dokument löschen?') }}{% endif %}</td>
+    <td class="aktionen">{% if darf_dies %}<a class="btn-icon" href="{{ dok_adresse(schluessel, True) }}" title="Bearbeiten">{{ icon('edit', 16) }}</a>{% endif %}<a class="btn-icon" href="{{ url_for('dokument_anzeigen', did=d.id, download=1) }}" title="Herunterladen">{{ icon('download', 16) }}</a>{% if darf_dies %}{{ loeschen(url_for('dokument_loeschen', did=d.id), 'Dokument löschen?') }}{% endif %}</td>
   </tr>
+  {% endif %}
   {% endfor %}
   </tbody>
-</table>
+</table></div>
 {% else %}<p class="leise">Keine Dokumente für dieses Jahr.</p>{% endif %}
 {%- endmacro %}
 
-{% macro ablage_bereich(ablage, iid, darf_hochladen, darf_loeschen, wohnungen=[], wid=None, admin=False) -%}
+{% macro ablage_bereich(ablage_jahr, iid, jahr, darf_hochladen, darf_bearbeiten, wohnungen=[], wid=None, admin=False) -%}
+{% set ablage, andere = ablage_jahr %}
 <section class="block" id="ablage">
-  <h2>Ablage</h2>
+  <h2>Ablage {{ jahr }} {{ info("Hier stehen die Dokumente des gewählten Jahres und die ohne Jahr (z. B. Teilungserklärung), denn die gelten immer. Alle anderen Jahre findest du über das Jahr oben rechts oder in der Dokumentenübersicht (Ordner-Symbol).\n\nDas Jahr eines Dokuments änderst du über den Stift.") }}</h2>
   <p class="leise">Unterlagen unabhängig von der Nebenkostenabrechnung, z. B. Protokolle der Eigentümerversammlung, Pläne, Angebote
     oder Verträge. Sie erscheinen nicht als Anlage im Brief.</p>
-  {% for kategorie, name, eintraege in ablage %}
-  <h3>{{ icon('folder', 16) }} {{ name }}</h3>
-  <table>
+  {% if ablage %}
+  <div class="tabelle"><table class="doku-liste ablage-liste">
+    {% for kategorie, name, eintraege in ablage %}
     <tbody>
+    <tr class="kategorie"><th colspan="5" scope="rowgroup">{{ icon('folder', 16) }} {{ name }}</th></tr>
     {% for a in eintraege %}
-    <tr>
+    {% set schluessel = 'ablage-%d'|format(a.id) %}
+    {% if darf_bearbeiten and request.args.get('dok') == schluessel %}{{ dokument_formular(a, 'ablage', 5, dok_adresse(schluessel, False), admin) }}{% else %}
+    <tr id="d-{{ schluessel }}">
       <td class="jahr-spalte leise">{{ a.jahr or '' }}</td>
       <td><a href="{{ url_for('ablage_anzeigen', aid=a.id) }}" target="_blank"{{ a.mime|vorschau }}>{{ icon('file', 15) }} {{ a.titel }}</a>
-        {% if a.notiz %}<br><small class="leise notiz">{{ a.notiz }}</small>{% endif %}</td>
+        {{ kommentar(a.notiz) }}</td>
       <td class="leise">{% if a.wohnung and not wid %}{{ a.wohnung }}{% endif %}{% if a.intern %} <span class="marke">nur Admin</span>{% endif %}</td>
       <td class="zahl leise">{{ [(a.groesse / 1024)|round|int, 1]|max }} KB</td>
-      <td class="aktionen">{% if darf_loeschen %}{{ loeschen(url_for('ablage_loeschen', aid=a.id), 'Dokument aus der Ablage löschen?') }}{% endif %}</td>
+      <td class="aktionen">{% if darf_bearbeiten %}<a class="btn-icon" href="{{ dok_adresse(schluessel, True) }}" title="Bearbeiten">{{ icon('edit', 16) }}</a>{% endif %}<a class="btn-icon" href="{{ url_for('ablage_anzeigen', aid=a.id, download=1) }}" title="Herunterladen">{{ icon('download', 16) }}</a>{% if darf_bearbeiten %}{{ loeschen(url_for('ablage_loeschen', aid=a.id), 'Dokument aus der Ablage löschen?') }}{% endif %}</td>
     </tr>
+    {% endif %}
     {% endfor %}
     </tbody>
-  </table>
-  {% else %}<p class="leise">Noch nichts abgelegt.</p>{% endfor %}
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="leise">{{ 'Nichts für %d abgelegt.'|format(jahr) if andere else 'Noch nichts abgelegt.' }}</p>{% endif %}
+  {% if andere %}<p><a href="{{ url_for('dokumente_uebersicht', immobilie=iid, wohnung=wid, art='ablage', sort='jahr', richtung='ab') }}">{{ icon('folder', 15) }} {{ andere }} Dokument{{ 'e' if andere != 1 }} aus anderen Jahren anzeigen</a></p>{% endif %}
   {% if darf_hochladen %}
   <details>
     <summary>{{ icon('upload') }} In die Ablage hochladen</summary>
@@ -376,7 +417,7 @@ onsubmit="var o = {{ vorhanden|tojson|forceescape }}[this.kostenart_id.value]; r
           {% if admin %}<option value="neu">+ Neue Kategorie …</option>{% endif %}</select></label>
         {% if admin %}<label class="neue-kategorie" hidden>Name der neuen Kategorie<input name="neue_kategorie" placeholder="z. B. Energieausweis"></label>{% endif %}
         <label>Titel<input name="titel" placeholder="leer = Dateiname"><small>nur bei einer einzelnen Datei</small></label>
-        <label>Jahr<input type="number" name="jahr" min="1900" max="2200" placeholder="optional"><small>z. B. bei Protokollen</small></label>
+        <label>Jahr<input type="number" name="jahr" min="1900" max="2200" placeholder="optional"><small>leer = in jedem Jahr sichtbar</small></label>
         {% if wid %}<input type="hidden" name="wohnung_id" value="{{ wid }}">
         {% else %}<label>Gehört zu<select name="wohnung_id"><option value="">ganze Immobilie</option>
           {% for w in wohnungen %}<option value="{{ w.id }}">{{ w.bezeichnung }}</option>{% endfor %}</select></label>{% endif %}

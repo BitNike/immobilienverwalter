@@ -64,6 +64,26 @@
     knopf.setAttribute('aria-expanded', String(!zu));
   }
 
+  // Lange Kommentare bei Dokumenten: „mehr anzeigen“ nur, wenn wirklich Text abgeschnitten ist
+  (function () {
+    var alle = document.querySelectorAll('.kommentar');
+    function pruefen() {
+      alle.forEach(function (k) {
+        var t = k.firstElementChild;
+        if (!k.classList.contains('offen')) k.querySelector('.mehr').hidden = t.scrollHeight <= t.clientHeight + 1;
+      });
+    }
+    alle.forEach(function (k) {
+      k.querySelector('.mehr').addEventListener('click', function () {
+        var offen = k.classList.toggle('offen');
+        this.textContent = offen ? 'weniger anzeigen' : 'mehr anzeigen';
+        this.setAttribute('aria-expanded', String(offen));
+        pruefen();
+      });
+    });
+    if (alle.length) { pruefen(); window.addEventListener('resize', pruefen); }
+  })();
+
   // Vorschau beim Überfahren eines Dokument-Links (data-vorschau="pdf" oder "bild"); Klick öffnet weiter im neuen Tab
   (function () {
     var fenster, zeit, aktuell;

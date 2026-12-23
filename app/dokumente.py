@@ -76,9 +76,9 @@ def _gemeinsam(d):
             "darf": wohnung_bearbeitbar({"eigentuemer_id": d["eigentuemer_id"]}) if d["wid"] else ist_admin()}
 
 
-def _sortierschluessel(spalte):
+def _sortierschluessel(spalte, absteigend):
     if spalte in ("jahr",):
-        return lambda d: (d["jahr"] is None, d["jahr"] or 0)
+        return lambda d: ((d["jahr"] is None) != absteigend, d["jahr"] or 0)  # ohne Jahr immer am Ende
     if spalte == "datum":
         return lambda d: d["datum"]
     return lambda d: _natuerlich_schluessel(d.get(spalte) or "")
@@ -104,7 +104,7 @@ def dokumente_uebersicht():
                and (not jahr or d["jahr"] == jahr)]
     sort = a.get("sort", "datum") if a.get("sort", "datum") in SPALTEN else "datum"
     absteigend = a.get("richtung", "ab" if sort == "datum" else "auf") == "ab"
-    treffer.sort(key=_sortierschluessel(sort), reverse=absteigend)
+    treffer.sort(key=_sortierschluessel(sort, absteigend), reverse=absteigend)
 
     def sortier_link(spalte):
         neu = a.to_dict()

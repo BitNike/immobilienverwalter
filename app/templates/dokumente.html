@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icon, info, loeschen, speichern %}
+{% from "_ui.html" import dokument_formular, icon, info, kommentar, loeschen %}
 {% block title %}Dokumente{% endblock %}
 {% block content %}
 <div class="kopf">
@@ -75,28 +75,12 @@
   <tbody>
   {% for d in treffer %}
   {% if bearbeiten == d.schluessel and d.darf %}
-  <tr class="in-bearbeitung" id="d-{{ d.schluessel }}">
-    <td><input name="titel" form="b{{ loop.index }}" value="{{ d.titel }}" required></td>
-    <td colspan="2"><textarea name="notiz" form="b{{ loop.index }}" rows="2" placeholder="Kommentar">{{ d.notiz }}</textarea></td>
-    <td>{{ d.wohnung or '–' }}</td>
-    <td>{% if d.typ == 'ablage' %}<select name="kategorie" form="b{{ loop.index }}">{% for k, t in ablage_kategorien().items() %}<option value="{{ k }}" {{ 'selected' if k == d.kategorie }}>{{ t }}</option>{% endfor %}</select>
-      {% if ist_admin %}<input type="hidden" name="intern_feld" value="1" form="b{{ loop.index }}">
-      <label class="haken"><input type="checkbox" name="intern" form="b{{ loop.index }}" {{ 'checked' if d.intern }}> nur für Administrator</label>{% endif %}
-      {% else %}{{ d.art }}{% endif %}</td>
-    <td>{% if d.typ == 'ablage' %}<input type="number" name="jahr" form="b{{ loop.index }}" value="{{ d.jahr or '' }}" min="1900" max="2200" style="width: 90px">{% else %}{{ d.jahr }}{% endif %}</td>
-    <td class="zahl">{{ d.datum|datum }}</td>
-    <td class="aktionen">
-      <form id="b{{ loop.index }}" method="post" action="{{ url_for('dokument_bearbeiten', typ=d.typ, did=d.id) }}" class="inline">
-        <input type="hidden" name="next" value="{{ request.full_path|replace('bearbeiten=' ~ d.schluessel, '') }}#d-{{ d.schluessel }}">
-        <button class="btn-icon" title="Speichern">{{ icon('save', 16) }}</button></form>
-      <a class="btn-icon" href="{{ request.full_path|replace('bearbeiten=' ~ d.schluessel, '') }}#d-{{ d.schluessel }}" title="Abbrechen">{{ icon('x', 16) }}</a>
-    </td>
-  </tr>
+  {{ dokument_formular(d, d.typ, 8, request.full_path|replace('bearbeiten=' ~ d.schluessel, '') ~ '#d-' ~ d.schluessel, ist_admin) }}
   {% else %}
   <tr id="d-{{ d.schluessel }}">
     <td><a href="{{ d.link }}" target="_blank"{{ d.mime|vorschau }}>{{ icon('file', 15) }} {{ d.titel }}</a>
       {% if d.titel not in d.dateiname %}<br><small class="leise">{{ d.dateiname }}</small>{% endif %}</td>
-    <td class="notiz leise">{{ d.notiz }}</td>
+    <td>{{ kommentar(d.notiz) }}</td>
     <td>{{ d.immobilie }}{% if d.archiviert %} <span class="marke">Archiv</span>{% endif %}</td>
     <td>{{ d.wohnung or '–' }}</td>
     <td class="leise">{{ d.art }}{% if d.intern %} <span class="marke">nur Admin</span>{% endif %}</td>

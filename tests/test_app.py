@@ -931,10 +931,33 @@ def test_gesamter_ablauf():
                                          "dateien": pdf_datei("protokoll.pdf")}, content_type="multipart/form-data")
     post(c, "/immobilien/1/ablage", data={"kategorie": "angebote", "titel": "Angebot Dach", "intern": "on",
                                          "dateien": pdf_datei("angebot.pdf")}, content_type="multipart/form-data")
-    html = ok(c.get("/immobilien/1?reiter=dokumente")).get_data(as_text=True)
+    html = ok(c.get("/immobilien/1?reiter=dokumente&jahr=2024")).get_data(as_text=True)
     assert "Protokoll Versammlung" in html and "Angebot Dach" in html and "nur Admin" in html
+    ok(c.get("/immobilien/1?jahr=2025"))
     assert "Protokoll Versammlung" not in ok(c.get("/wohnungen/1/export?partei=1")).get_data(as_text=True)
     ok(c.get("/ablage/1"))
+    # Nur das gewählte Jahr und Dokumente ohne Jahr; andere Jahre über den Link zur Übersicht
+    post(c, "/immobilien/1/ablage", data={"kategorie": "plaene", "titel": "Alter Bauplan", "jahr": "1995",
+                                         "dateien": pdf_datei("plan.pdf")}, content_type="multipart/form-data")
+    html = ok(c.get("/immobilien/1?reiter=dokumente&jahr=2024")).get_data(as_text=True)
+    assert html.index("Protokoll Versammlung") < html.index("Angebot Dach")
+    assert ">Alter Bauplan" not in html and "1 Dokument aus anderen Jahren" in html and "/ablage/1?download=1" in html
+    assert "attachment" in ok(c.get("/ablage/1?download=1")).headers["Content-Disposition"]
+    uebersicht = ok(c.get("/dokumente?immobilie=1&art=ablage&sort=jahr&richtung=ab")).get_data(as_text=True)
+    assert uebersicht.index("Protokoll Versammlung") < uebersicht.index("Alter Bauplan") < uebersicht.index("Angebot Dach")
+    html = ok(c.get("/immobilien/1?reiter=dokumente&jahr=1995")).get_data(as_text=True)
+    assert "Protokoll Versammlung" not in html and "Angebot Dach" in html
+    # Stift direkt im Reiter Dokumente, für Ablage und Belege; danach zurück an dieselbe Stelle
+    plan = dbcon.execute("SELECT id FROM ablage WHERE titel = 'Alter Bauplan'").fetchone()[0]
+    assert f"dok=ablage-{plan}#d-ablage-{plan}" in html.replace("&amp;", "&")
+    html = ok(c.get(f"/immobilien/1?reiter=dokumente&jahr=1995&dok=ablage-{plan}")).get_data(as_text=True)
+    assert f'action="/dokumente/ablage/{plan}/bearbeiten"' in html
+    zurueck = re.search(r'name="next" value="([^"]+)"', html[html.index(f'id="d-ablage-{plan}"'):]).group(1)
+    assert "reiter=dokumente" in zurueck and "dok=" not in zurueck and zurueck.endswith(f"#d-ablage-{plan}")
+    assert 'action="/dokumente/beleg/1/bearbeiten"' in ok(
+        c.get("/wohnungen/1?reiter=dokumente&jahr=2025&dok=beleg-1")).get_data(as_text=True)
+    post(c, f"/ablage/{plan}/loeschen")
+    ok(c.get("/immobilien/1?jahr=2025"))
 
     # Dokumentenübersicht: Belege und Ablage zusammen, Filter, Suche, Kommentar bearbeiten
     html = ok(c.get("/dokumente")).get_data(as_text=True)
@@ -1065,10 +1088,14 @@ def test_gesamter_ablauf():
     assert "HG eigen" in seite and "HG fremd" not in seite
     dbcon.execute("DELETE FROM buchung WHERE text IN ('HG fremd', 'HG eigen')")
     dbcon.commit()
-    seite = ok(a.get("/immobilien/1?reiter=dokumente")).get_data(as_text=True)
+    seite = ok(a.get("/immobilien/1?reiter=dokumente&jahr=2024")).get_data(as_text=True)
     assert "Protokoll Versammlung" in seite and "Angebot Dach" not in seite
     ok(a.get("/ablage/1"))
     ok(a.get("/ablage/2"), 403)
+    # gemeinsame Unterlagen der Immobilie: ansehen ja, kein Stift
+    seite = ok(a.get("/immobilien/1?reiter=dokumente&jahr=2024&dok=ablage-1")).get_data(as_text=True)
+    assert "/ablage/1?download=1" in seite and "/bearbeiten" not in seite
+    a.get("/immobilien/1?jahr=2026")
     html = ok(a.get("/dokumente")).get_data(as_text=True)
     assert "Protokoll Versammlung" in html and "Angebot Dach" not in html
     ok(a.post("/immobilien/1/ablage", data={"kategorie": "sonstiges", "dateien": pdf_datei()},

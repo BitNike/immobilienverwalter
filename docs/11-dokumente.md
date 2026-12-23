@@ -13,6 +13,11 @@ Es gibt zwei Arten von Dokumenten:
 
 - Je Immobilie oder Mietobjekt, sortiert nach **Kategorien** (pflegbar unter Einstellungen → Ablage-Kategorien
   oder beim Hochladen über „+ Neue Kategorie …“).
+- Der Reiter zeigt nur Dokumente des **gewählten Jahres** und solche **ohne Jahr** (z. B. Teilungserklärung, gelten immer).
+  „… Dokumente aus anderen Jahren anzeigen“ öffnet die übrigen in der Übersicht aller Dokumente.
+- Jedes Dokument lässt sich mit dem **Pfeil-Symbol** herunterladen.
+- Über den **Stift** änderst du Titel, Kategorie, Jahr und Kommentar direkt im Reiter Dokumente, bei Belegen Titel und Kommentar.
+- **Lange Kommentare** sind auf zwei Zeilen gekürzt, „mehr anzeigen“ klappt sie auf (auch in der Übersicht aller Dokumente).
 - Haken **„nur für Administrator“** blendet ein Dokument für Vermieter und Eigentümer aus.
 - Dateien liegen im Volume `/dokumente` unter `<Immobilie>/Ablage/[<Mietobjekt>/]<Kategorie>/`.
 

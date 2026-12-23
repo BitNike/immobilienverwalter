@@ -394,3 +394,21 @@ details.erfassen > summary::-webkit-details-marker { display: none; }
 details.erfassen[open] > summary { margin-bottom: 10px; }
 details.erfassen > form { padding: 14px 16px; background: var(--flaeche); border: 1px solid var(--linie); border-left: 3px solid var(--primaer); max-width: 900px; }
 details.erfassen select[name=ziel] { width: 100%; }
+
+/* Dokumente: lange Kommentare auf zwei Zeilen gekürzt, lange Dateinamen umbrechen statt die Tabelle zu verbreitern */
+.kommentar { font-size: 13px; line-height: 18px; color: var(--leise); margin-top: 2px; max-width: 640px; }
+.kommentar-text { white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.kommentar.offen .kommentar-text { display: block; }
+.kommentar .mehr { border: 0; background: none; padding: 0; font: inherit; color: var(--primaer); cursor: pointer; }
+.kommentar .mehr:hover { text-decoration: underline; }
+table.dokumente td:nth-child(1), table.doku-liste td:nth-child(2) { overflow-wrap: anywhere; min-width: 160px; }
+table.dokumente td:nth-child(2) { min-width: 150px; }
+table.doku-liste th, table.dokumente th { width: 1%; }
+table.doku-liste th:nth-child(2), table.dokumente th:nth-child(1) { width: auto; }
+table.dokumente th:nth-child(2) { width: 28%; }
+/* Ablage: eine Tabelle für alle Kategorien, damit Jahr, Größe und Knöpfe überall gleich stehen */
+table.ablage-liste td { width: 1%; }
+table.ablage-liste td:nth-child(2), table.ablage-liste tr.in-bearbeitung td { width: auto; }
+table.ablage-liste td.jahr-spalte { min-width: 56px; }
+table.ablage-liste tr.kategorie th { font-family: var(--schrift-titel); font-weight: normal; font-size: 1.05rem; padding-top: 20px; }
+.in-bearbeitung textarea.waechst { field-sizing: content; min-height: 76px; max-height: 320px; margin-top: 0; }

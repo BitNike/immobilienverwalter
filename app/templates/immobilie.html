@@ -799,7 +799,7 @@
 {% if aktiv == 'dokumente' %}
 <section class="block" id="dokumente">
   <h2>Dokumente {{ jahr }}</h2>
-  {{ dokumentliste(dokumente, darf_loeschen=ist_admin) }}
+  {{ dokumentliste(dokumente, darf=ist_admin, admin=ist_admin) }}
   {% if ist_admin %}
   <details>
     <summary>{{ icon('upload') }} Dokumente hochladen</summary>
@@ -811,7 +811,7 @@
   {% endif %}
 </section>
 
-{{ ablage_bereich(ablage, immo.id, ist_admin, ist_admin, wohnungen, admin=ist_admin) }}
+{{ ablage_bereich(ablage, immo.id, jahr, ist_admin, ist_admin, wohnungen, admin=ist_admin) }}
 {% endif %}
 
 {% if aktiv == 'zaehler' %}

@@ -357,6 +357,11 @@ def dokumente_sichtbar(immo_id, j, wohnung_id=None):
     return erg
 
 
+def neueste_zuerst(docs):
+    """Für den Reiter Dokumente: zuletzt hochgeladene oben (die Anlagen im Export behalten ihre Reihenfolge)."""
+    return sorted(docs, key=lambda d: (d["hochgeladen_am"] or "", d["id"]), reverse=True)
+
+
 def kurzname(bezeichnung):
     """Kurzform für die eingeklappte Spalte: die Nummer („Wohnung 12“ → „12“, „3a“), sonst die ersten drei Zeichen."""
     m = re.search(r"\d+\s*[a-zA-Z]?\b", bezeichnung or "")
@@ -537,8 +542,8 @@ def immobilie(iid):
                            vorjahr_vorhanden=vorjahr_vorhanden, kostenarten=kostenarten_immobilie(immo),
                            regeln=kostenart_regeln(iid), alle_kostenarten=kostenarten_aktiv(),
                            vorgaben={k["id"]: schluessel_vorgabe(immo, k, umfang["wohnungen"]) for k in kostenarten_aktiv()},
-                           dokumente=dokumente_sichtbar(iid, j), hauptzaehler=hauptzaehler, mvs=mvs,
-                           ablage=ablage_sichtbar(iid),
+                           dokumente=neueste_zuerst(dokumente_sichtbar(iid, j)), hauptzaehler=hauptzaehler, mvs=mvs,
+                           ablage=ablage_sichtbar(iid, j),
                            wohnungen=rows("SELECT * FROM wohnung WHERE immobilie_id = ? ORDER BY bezeichnung COLLATE NATUERLICH", (iid,)))
 
 
@@ -1389,7 +1394,7 @@ def wohnung(wid):
         eigentuemer=one("SELECT * FROM benutzer WHERE id = ?", (w["eigentuemer_id"],)),
         zaehler=zaehler_mit_staenden("SELECT * FROM zaehler WHERE wohnung_id = ? "
                                      "ORDER BY art, ausgebaut IS NOT NULL, bezeichnung COLLATE NATUERLICH, id", (wid,), j),
-        dokumente=dokumente_sichtbar(immo["id"], j, wid), ablage=ablage_sichtbar(immo["id"], wid),
+        dokumente=neueste_zuerst(dokumente_sichtbar(immo["id"], j, wid)), ablage=ablage_sichtbar(immo["id"], j, wid),
         vz_gespeichert={x["mv_id"]: x["betrag"] for x in
                         rows("SELECT * FROM vorauszahlung WHERE wohnung_id = ? AND jahr = ?", (wid, j))})
 
@@ -1754,8 +1759,8 @@ def dokument_loeschen(did):
 
 # ---------- Ablage (unabhängig von der Abrechnung) ----------
 
-def ablage_sichtbar(iid, wohnung_id=None):
-    """Einträge einer Immobilie (wohnung_id=None) bzw. eines Mietobjekts. Eigentümer sehen die gemeinsamen
+def ablage_sichtbar(iid, j, wohnung_id=None):
+    """(Kategorien mit den Einträgen des Jahres j und denen ohne Jahr, Anzahl der Einträge anderer Jahre) einer Immobilie (wohnung_id=None) bzw. eines Mietobjekts. Eigentümer sehen die gemeinsamen
     Unterlagen ihrer Immobilie (außer „nur für Administrator“) und die ihrer eigenen Mietobjekte."""
     sql = ("SELECT a.*, w.bezeichnung AS wohnung FROM ablage a LEFT JOIN wohnung w ON w.id = a.wohnung_id "
            "WHERE a.immobilie_id = ?")
@@ -1766,9 +1771,11 @@ def ablage_sichtbar(iid, wohnung_id=None):
     if not ist_admin():
         sql += " AND a.intern = 0 AND (a.wohnung_id IS NULL OR w.eigentuemer_id = ?)"
         args.append(g.user["id"])
-    eintraege = rows(sql + " ORDER BY a.jahr IS NULL, a.jahr DESC, a.titel COLLATE NATUERLICH", args)
-    return [(k, t, [e for e in eintraege if e["kategorie"] == k]) for k, t in ablage_kategorien().items()
-            if any(e["kategorie"] == k for e in eintraege)]
+    # Dokumente des Jahres zuerst, ohne Jahr ans Ende. Auch die Kategorien mit Dokumenten des Jahres stehen oben (sonst eingestellte Reihenfolge)
+    eintraege = rows(sql + " ORDER BY a.jahr IS NULL, a.jahr DESC, a.hochgeladen_am DESC, a.id DESC", args)
+    im_jahr = [e for e in eintraege if e["jahr"] in (None, j)]
+    gruppen = [(k, t, [e for e in im_jahr if e["kategorie"] == k]) for k, t in ablage_kategorien().items()]
+    return sorted((x for x in gruppen if x[2]), key=lambda x: x[2][0]["jahr"] is None), len(eintraege) - len(im_jahr)
 
 
 @app.post("/immobilien/<int:iid>/ablage")
@@ -1811,7 +1818,8 @@ def ablage_speichern(iid, wid):
             "hochgeladen_von) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (iid, wid, kategorie, titel, jahr_, f.get("notiz", "").strip(), 1 if f.get("intern") and ist_admin() else 0,
              pfad, mime, groesse, g.user["id"]))
-    flash(f"{len(dateiliste)} Dokument(e) in der Ablage gespeichert.")
+    flash(f"{len(dateiliste)} Dokument(e) in der Ablage gespeichert." + (
+        f" Jahr {jahr_}: im Reiter Dokumente über „aus anderen Jahren anzeigen“ zu finden." if jahr_ and jahr_ != jahr() else ""))
     return zurueck()
 
 
