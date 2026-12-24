@@ -138,5 +138,13 @@
     });
   })();
 </script>
+<script>
+  // „Bitte prüfen“: aufgeklappt lassen, wenn man mehrere Hinweise nacheinander ausblendet
+  document.querySelectorAll('.pruefliste details.weitere').forEach(function (d, i) {
+    var k = 'pruefliste' + i;
+    try { if (sessionStorage.getItem(k)) d.open = true; } catch (e) { return; }
+    d.addEventListener('toggle', function () { d.open ? sessionStorage.setItem(k, '1') : sessionStorage.removeItem(k); });
+  });
+</script>
 </body>
 </html>

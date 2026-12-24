@@ -15,6 +15,21 @@ Mieter-Abrechnung für deinen Mieter, ohne etwas doppelt zu erfassen.
 
 Die Übersicht zeigt die Tabelle **„Hausgeld der Eigentümer <Jahr>“**: je Wohnung Kosten, Hausgeld, Ergebnis und Export.
 
+## Nachzahlungen und Guthaben der Eigentümer
+
+Unter der Hausgeld-Tabelle steht **„Nachzahlungen und Guthaben <Jahr>“**. Es funktioniert wie die Nachzahlung im
+[Mietkonto](06-mieter.md#mietkonto-miete-und-zahlungen-monat-für-monat) eines Mieters:
+
+1. Ist das Jahr vorbei, das Abrechnungsjahr oben wählen und die Abrechnungen verschicken.
+2. **Alle übernehmen** (oder „einzeln übernehmen“): je Eigentümer eine Zeile, mehrere Wohnungen zusammengezählt.
+3. Kommt das Geld an, das Datum bei **„am“** eintragen und speichern. Nur das Datum heißt: voll bezahlt. Bei einer
+   Teilzahlung zusätzlich den Betrag bei „gezahlt“ eintragen. Ein **Guthaben** trägst du ein, wenn du es ausgezahlt hast.
+
+Solange etwas offen ist, steht es in „Bitte prüfen“, auch in den Folgejahren. Ändert sich die Abrechnung nach dem
+Übernehmen, zeigt die Zeile den neuen Betrag an. Jahre, die du ohne die App abgerechnet hast, trägst du **von Hand** ein.
+
+Diese Zahlungen **nicht als Hausgeld buchen**, sonst zählen sie in der nächsten Abrechnung als Vorauszahlung.
+
 ## Durchgerechnetes Beispiel
 
 Musterhaus „Lindenhof 7“ mit vier Wohnungen und 1.000 MEA:

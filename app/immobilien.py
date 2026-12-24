@@ -212,7 +212,11 @@ def vorhandene_kostenarten(iid, j, wid=None):
 
 def fehlende_kostenarten(iid, j, wid=None):
     """Kostenarten, die im Vorjahr Kosten hatten und im Jahr j noch nicht – ohne wid die Gebäudekosten (ohne die
-    „nicht genutzten“), sonst die Kosten der Wohnung. Erinnert an feste Kosten; fällt eine weg, meldet sie sich nur ein Jahr."""
+    „nicht genutzten“), sonst die Kosten der Wohnung. Erinnert an feste Kosten; fällt eine weg, meldet sie sich nur ein Jahr.
+    Vorjahre vor dem Startjahr der Prüfung (immobilie.pruefen_ab) zählen nicht."""
+    ab = row("SELECT pruefen_ab FROM immobilie WHERE id = ?", (iid,))["pruefen_ab"]
+    if ab and j - 1 < ab:
+        return []
     ort, args = ("k.wohnung_id IS NULL", (iid,)) if wid is None else ("k.wohnung_id = ?", (iid, wid))
 
     def arten(jahr_):
@@ -221,7 +225,11 @@ def fehlende_kostenarten(iid, j, wid=None):
             f"WHERE k.immobilie_id = ? AND {ort} AND k.jahr = ? AND k.betrag <> 0 AND ka.aktiv = 1",
             args + (jahr_,))}
     vorher, jetzt = arten(j - 1), arten(j)
-    ungenutzt = {k for k, r in kostenart_regeln(iid).items() if r["ungenutzt"]} if wid is None else set()
+    if wid is None:
+        ungenutzt = {k for k, r in kostenart_regeln(iid).items() if r["ungenutzt"]}
+    else:  # inzwischen für das ganze Haus gebucht: Die Wohnung bekommt ihren Anteil darüber, es fehlt nichts
+        ungenutzt = {r["kostenart_id"] for r in rows("SELECT kostenart_id FROM kosten WHERE immobilie_id = ? AND jahr = ? "
+                                                     "AND wohnung_id IS NULL AND betrag <> 0", (iid, j))}
     return sorted((name for k, name in vorher.items() if k not in jetzt and k not in ungenutzt), key=str.lower)
 
 
@@ -230,8 +238,9 @@ def fehlende_kostenarten(iid, j, wid=None):
 EIGENTUEMER_DIREKT_UEBLICH = {"1", "3", "8"}
 
 
-def pruefungen(immo, erg, wids, ganze_immobilie=False):
+def pruefungen(immo, erg, wids, ganze_immobilie=False, j=None):
     """Offene Punkte vor dem Export: 'fehler' verfälschen die Abrechnung, 'hinweis' sollte man ansehen."""
+    j = j or jahr()
     punkte = []
 
     def punkt(text, link, art="fehler"):
@@ -260,11 +269,10 @@ def pruefungen(immo, erg, wids, ganze_immobilie=False):
         punkt(f"Hausgeld „{b['text']}“ ({de_num(b['betrag'])} €): Der Eigentümer hat hier keine Wohnung mehr, der Betrag "
               "wird keiner Wohnung zugerechnet.", url_for("immobilie", iid=immo["id"], reiter="buchungen", buchung=b["id"]))
     if ganze_immobilie:
-        rl = ruecklage(immo["id"], jahr())
+        rl = ruecklage(immo["id"], j)
         if rl["vorhanden"] and rl["anfang"] is None:
             punkt("Erhaltungsrücklage: Der Anfangsbestand fehlt, der Endbestand stimmt deshalb nicht.",
                   url_for("immobilie", iid=immo["id"], reiter="ruecklage"), "hinweis")
-    j = jahr()
     for name in fehlende_kostenarten(immo["id"], j):
         punkt(f"{name}: {j - 1} gab es Gebäudekosten, {j} noch nicht. Fällt sie weg, im Reiter Umlageschlüssel "
               "„nicht genutzt“ anhaken.", url_for("immobilie", iid=immo["id"], reiter="buchungen"), "hinweis")
@@ -434,6 +442,11 @@ def immobilie_werte():
     vals["gesamtflaeche"] = parse_num(f.get("gesamtflaeche"), None)
     einheiten = parse_num(f.get("einheiten_gesamt"), None)
     vals["einheiten_gesamt"] = int(einheiten) if einheiten else None
+    if "pruefen_ab" in f:
+        ab = f["pruefen_ab"].strip()
+        if ab and not (ab.isdigit() and 1990 <= int(ab) <= 2200):
+            raise ValueError("Bitte bei „Prüfen ab Jahr“ ein Jahr mit vier Ziffern eingeben, z. B. 2026.")
+        vals["pruefen_ab"] = int(ab) if ab else None
     return vals
 
 
@@ -540,10 +553,18 @@ def immobilie(iid):
     import mietkonto  # erst hier: mietkonto importiert dieses Modul
     pruefung = pruefungen(immo, erg, eigene, ganze_immobilie=ist_admin()) + \
         mietkonto.rueckstaende(wohnungen_der_immobilie(iid))
+    import ausgleich  # erst hier: ausgleich importiert dieses Modul
+    ausgl = ausgleich.daten(immo, erg, j) if ist_admin() and immo["weg"] else None
+    if ausgl:
+        pruefung += ausgleich.pruefpunkte(immo, ausgl, j)
+    import pruefliste  # erst hier: pruefliste importiert dieses Modul
+    if ist_admin():
+        pruefung += pruefliste.vorjahr_offen(immo, j)
+    pruefung = pruefliste.aufbereiten(immo, j, pruefung)
     return render_template("immobilie.html", **spalte(immo), erg=erg, verteilung=verteilung, mea_summe=mea_summe,
                            reiter=reiter, aktiv=reiter_waehlen(reiter), vliste=vliste, vk=vertrag_kennzahlen(vliste),
                            umfang=umfang, hauptverbrauch=hauptverbrauch, wohnungen_wasser=wohnungen_wasser,
-                           pruefung=pruefung, buchungen=buchungen, alle_buchungen=alle_buchungen, filter_=filter_,
+                           pruefung=pruefung, ausgl=ausgl, buchungen=buchungen, alle_buchungen=alle_buchungen, filter_=filter_,
                            hg_opt=hg_opt if immo["weg"] else [], haeuser=haeuser(iid), belege=belege, vorlage=vorlage,
                            rl_vorlage=rl_vorlage, BEZAHLT=BEZAHLT, RL_ARTEN=RL_ARTEN, fremde=fremde,
                            kt=konten(iid, j), kontostand_vorlage=session.get("kontostand_vorlage") or {},
@@ -1397,6 +1418,8 @@ def wohnung(wid):
               ("dokumente", "Dokumente"), ("stammdaten", "Stammdaten")]
     import mietkonto  # erst hier: mietkonto importiert dieses Modul
     pruefung = pruefungen(immo, erg, {wid}) + mietkonto.rueckstaende([w]) + mietkonto.nk_offen(w, j)
+    import pruefliste  # erst hier: pruefliste importiert dieses Modul
+    pruefung = pruefliste.aufbereiten(immo, j, pruefung)
     if not w["mieter_extern"]:
         reiter.insert(2, ("mietkonto", "Mietkonto"))
     aktiv = reiter_waehlen(reiter)

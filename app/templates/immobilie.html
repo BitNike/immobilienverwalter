@@ -110,7 +110,7 @@
     <input type="hidden" name="archiviert" value="0"><button class="btn-icon">{{ icon('upload', 15) }}<span>Wiederherstellen</span></button></form>{% endif %}
 </div>
 {% endif %}
-{{ reiter_leiste(reiter, aktiv, {'uebersicht': pruefung|length}) }}
+{{ reiter_leiste(reiter, aktiv, {'uebersicht': pruefung.punkte|length}) }}
 
 {% if aktiv == 'uebersicht' %}
 {{ pruefliste(pruefung) }}
@@ -747,6 +747,64 @@
   </table>
   </div>
   <div class="knopfleiste">{{ speichern("Hausgeld speichern", form="hg") }}</div>
+</section>
+
+<section class="block" id="ausgleich">
+  <h2>Nachzahlungen und Guthaben {{ jahr }} {{ info("Hier hältst du fest, ob das Ergebnis der Eigentümer-Abrechnung " ~ jahr ~ " bezahlt ist – wie die Nachzahlung im Mietkonto eines Mieters.\n\nNachzahlung: Der Eigentümer überweist an die WEG. Guthaben: Die WEG zahlt an ihn aus.\n\nNur das Datum eintragen reicht, dann gilt der volle Betrag als bezahlt. Bei einer Teilzahlung den Betrag dazuschreiben. Solange etwas offen ist, erinnert „Bitte prüfen“.\n\nNicht zusätzlich als Hausgeld buchen, sonst zählt es in der nächsten Abrechnung mit.") }}</h2>
+  {% if ausgl.vorschlaege %}
+  <form method="post" action="{{ url_for('ausgleich_neu', iid=immo.id) }}" class="meldung mk-vorschlag">
+    <input type="hidden" name="jahr" value="{{ jahr }}"><input type="hidden" name="aktion" value="abrechnung">
+    <span><strong>Ergebnis der Eigentümer-Abrechnung {{ jahr }}</strong><br>
+      {% for e in ausgl.vorschlaege %}{{ e.name }}: {{ e.betrag|abs|eur }} {{ 'Nachzahlung' if e.betrag > 0 else 'Guthaben' }}
+      <button class="link-knopf" name="eigentuemer" value="{{ e.id }}" title="Nur {{ e.name }} übernehmen">einzeln übernehmen</button><br>{% endfor %}
+      <small class="leise">Erst übernehmen, wenn die Abrechnung beim Eigentümer ist. Die Zahlung trägst du dann in seiner Zeile ein.</small></span>
+    <button class="btn hell klein">{{ icon('plus') }}<span>Alle übernehmen</span></button>
+  </form>
+  {% elif not ausgl.zeilen %}
+  <p class="leise">{% if ausgl.abgeschlossen %}Es gibt kein Ergebnis zum Übernehmen (Hausgeld fehlt oder alles ist ausgeglichen).{% else %}Das Ergebnis {{ jahr }} kannst du hier nach Jahresende übernehmen und dann die Zahlungen eintragen.{% endif %}</p>
+  {% endif %}
+  {% if ausgl.zeilen %}
+  <form method="post" action="{{ url_for('ausgleich_speichern', iid=immo.id) }}" id="agf"><input type="hidden" name="jahr" value="{{ jahr }}"></form>
+  <div class="tabelle">
+  <table class="mietkonto ausgleich">
+    <thead><tr><th>Eigentümer</th><th>Art</th><th class="zahl">Betrag</th><th class="zahl">gezahlt</th><th>am</th>
+      <th class="zahl">offen</th><th>Bemerkung</th><th></th></tr></thead>
+    <tbody>
+    {% for a in ausgl.zeilen %}{% set p = 'a%d_' % a.id %}
+    <tr>
+      <td>{{ a.name }}{% if a.wohnungen %}<br><small class="leise">{% for w in a.wohnungen %}{{ w.bezeichnung }}{% if a.wohnungen|length > 1 %} ({{ w.saldo|eur }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}</small>{% endif %}
+        {% if a.neu is not none %}<br><small class="warnung">Abrechnung ergibt jetzt {{ a.neu|abs|eur }} {{ 'Nachzahlung' if a.neu > 0 else 'Guthaben' if a.neu < 0 }}</small>{% endif %}</td>
+      <td><select form="agf" name="{{ p }}art"><option value="nachzahlung">Nachzahlung</option><option value="guthaben" {{ 'selected' if a.guthaben }}>Guthaben</option></select></td>
+      <td class="zahl"><input class="betrag" form="agf" name="{{ p }}betrag" inputmode="decimal" value="{{ a.betrag|abs|num }}" required></td>
+      <td class="zahl"><input class="betrag" form="agf" name="{{ p }}gezahlt" inputmode="decimal" value="{{ a.gezahlt|num if a.gezahlt is not none else '' }}"></td>
+      <td><input type="date" form="agf" name="{{ p }}datum" value="{{ a.datum or '' }}" data-start="{{ jahr + 1 }}-01-01"></td>
+      <td class="zahl">{% if a.offen > 0.005 %}<span class="nachzahlung">{{ a.offen|eur }}</span><br><small class="leise">{{ 'auszuzahlen' if a.guthaben else 'fehlt noch' }}</small>
+        {% elif a.offen < -0.005 %}<span class="warnung">{{ a.offen|abs|eur }}</span><br><small class="leise">zu viel</small>{% else %}<small class="gutschrift">bezahlt ✓</small>{% endif %}</td>
+      <td><input class="voll" form="agf" name="{{ p }}notiz" value="{{ a.notiz }}"></td>
+      <td class="aktionen">{{ loeschen(url_for('ausgleich_loeschen', aid=a.id), 'Eintrag von %s löschen?' % a.name) }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th colspan="8">{% if ausgl.offen_ein > 0.005 or ausgl.offen_aus > 0.005 %}Noch offen: {{ ausgl.offen_ein|eur }} Nachzahlungen, {{ ausgl.offen_aus|eur }} Guthaben{% else %}Alles ausgeglichen{% endif %}</th></tr></tfoot>
+  </table>
+  </div>
+  <div class="knopfleiste">{{ speichern(form="agf") }}</div>
+  {% endif %}
+  <details>
+    <summary>{{ icon('plus') }} Von Hand eintragen</summary>
+    <p class="leise">Zum Beispiel, wenn du {{ jahr }} noch ohne diese App abgerechnet hast.</p>
+    <form method="post" action="{{ url_for('ausgleich_neu', iid=immo.id) }}" class="zeile">
+      <input type="hidden" name="jahr" value="{{ jahr }}">
+      <label>Eigentümer<input name="name" list="ag-namen" required></label>
+      <datalist id="ag-namen">{% for e in hg_opt %}<option value="{{ e.name }}">{% endfor %}</datalist>
+      <label>Art<select name="art"><option value="nachzahlung">Nachzahlung</option><option value="guthaben">Guthaben</option></select></label>
+      <label>Betrag (€)<input class="betrag" name="betrag" inputmode="decimal" required></label>
+      <label>gezahlt (€)<input class="betrag" name="gezahlt" inputmode="decimal"></label>
+      <label>am<input type="date" name="datum" data-start="{{ jahr + 1 }}-01-01"></label>
+      <label class="notizfeld">Bemerkung<input name="notiz"></label>
+      <button class="btn">{{ icon('plus') }}<span>Hinzufügen</span></button>
+    </form>
+  </details>
 </section>
 {% endif %}
 

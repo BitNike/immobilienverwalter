@@ -40,7 +40,7 @@
     <p class="leise">Für {{ d.jahr }} sind keine Dokumente hochgeladen.</p>
     {% endfor %}
     {{ pruefliste(pruefung) }}
-    {% set fehler = pruefung|selectattr('art', 'equalto', 'fehler')|list %}
+    {% set fehler = pruefung.punkte|selectattr('art', 'equalto', 'fehler')|list %}
     <div class="knopfleiste senkrecht">
       <button class="btn hell" name="aktion" value="vorschau" formtarget="vorschau" title="Zeigt das fertige PDF mit Anlagen links im Vorschaufenster">{{ icon('eye') }}<span>PDF-Vorschau</span></button>
       <a class="btn hell" href="{{ url_for('export_brief', wid=wid, partei=d.partei) }}" target="vorschau">{{ icon('file') }}<span>Zurück zur Briefansicht</span></a>

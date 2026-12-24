@@ -143,6 +143,9 @@ def nk_offen(w, j):
     geführt wird (sonst wäre der Hinweis bei jedem, der das Mietkonto nicht nutzt, nur Lärm)."""
     if w["mieter_extern"] or j > date.today().year:
         return []
+    ab = (one("SELECT pruefen_ab FROM immobilie WHERE id = ?", (w["immobilie_id"],)) or {}).get("pruefen_ab")
+    if ab and j - 1 < ab:
+        return []
     punkte = []
     for mv in rows("SELECT m.* FROM mietverhaeltnis m WHERE m.wohnung_id = ? "
                    "AND EXISTS (SELECT 1 FROM mietzahlung z WHERE z.mv_id = m.id)", (w["id"],)):

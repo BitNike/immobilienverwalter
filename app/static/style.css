@@ -173,6 +173,9 @@ table.mietkonto th, table.mietkonto td { padding: 6px 5px; vertical-align: middl
 table.mietkonto input.betrag { width: 84px; }
 table.mietkonto input[type=date] { width: 128px; }
 table.mietkonto input.voll { width: 100%; min-width: 100px; }
+table.ausgleich select { width: 134px; padding-right: 26px; }
+table.ausgleich input.voll { min-width: 80px; }
+table.ausgleich input.betrag { width: 76px; }
 table.mietkonto .soll-stift { color: var(--leise); margin-right: 4px; }
 table.mietkonto .soll-stift:hover { color: var(--primaer); }
 table.mietkonto .mk-text { display: flex; align-items: center; gap: 4px; }
@@ -222,6 +225,13 @@ form.schmal { max-width: 360px; display: flex; flex-direction: column; gap: 12px
 .pruefliste li { margin: 3px 0; }
 .pruefliste li a { color: var(--text); }
 .pruefliste li.fehler a { color: var(--gefahr); }
+.pruefliste li form { display: inline; }
+.pruefliste .link-knopf { color: var(--leise); white-space: nowrap; }
+.pruefliste .link-knopf:hover { color: var(--primaer); }
+.pruefliste details.weitere > summary { margin: 6px 0; font-size: 13px; }
+.pruefliste details.weitere .auf, .pruefliste details.weitere[open] .zu { display: none; }
+.pruefliste details.weitere[open] .auf { display: inline; }
+.pruefliste details.weitere > summary.leise { color: var(--leise); }
 .meldung.fehler { border-color: var(--gefahr); background: #fbeceb; }
 
 /* ---------- Einstellungen / Profil ---------- */

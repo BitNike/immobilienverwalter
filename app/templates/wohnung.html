@@ -19,7 +19,7 @@
   </div>
   {{ jahr_umschalter(jahr) }}
 </div>
-{{ reiter_leiste(reiter, aktiv, {'abrechnung': pruefung|length}) }}
+{{ reiter_leiste(reiter, aktiv, {'abrechnung': pruefung.punkte|length}) }}
 
 {# ---------- Abrechnung ---------- #}
 {% if aktiv == 'abrechnung' %}

@@ -107,4 +107,5 @@ Kontobewegungen stehen bewusst nicht darin, die prüfen die Kassenprüfer an den
 
 Hatte eine Kostenart im Vorjahr Kosten und im angezeigten Jahr noch nicht, meldet das die Liste „Bitte prüfen“, z. B.
 „Gebäudeversicherung: 2025 gab es Gebäudekosten, 2026 noch nicht“. Fällt eine Kostenart dauerhaft weg,
-hake sie im Reiter Umlageschlüssel als „nicht genutzt“ an, oder warte ein Jahr, dann meldet sie sich nicht mehr.
+hake sie im Reiter Umlageschlüssel als „nicht genutzt“ an, oder klick beim Hinweis auf „ausblenden“.
+Wurde sie im Vorjahr bei einer Wohnung erfasst und jetzt für das ganze Haus gebucht, kommt kein Hinweis.

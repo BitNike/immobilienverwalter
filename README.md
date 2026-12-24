@@ -88,6 +88,7 @@ Ausführlich im **[Handbuch](docs/README.md)**.
 - **Mietkonto** je Mieter: Soll und Zahlungen Monat für Monat, Teilzahlungen mit Bemerkung, Nachzahlung aus der
   Betriebskostenabrechnung, Hinweis bei Rückstand und Aufstellung als PDF.
 - **WEG:** Eigentümer-Abrechnung gegen das Hausgeld, Hausgeld als Buchung, Eigentümer ohne Zugang,
+  Nachzahlungen und Guthaben je Eigentümer mit Erinnerung, bis sie bezahlt sind,
   Kosten der Wohnung „über die WEG“ oder „vom Eigentümer direkt“ bezahlt (z. B. Müll, Grundsteuer),
   **Erhaltungsrücklage** als Kontoblatt mit Kontoständen.
 - **Zähler** für Wasser, Strom, Gas und Wärme mit Ablesungen und Zählertausch; Wasser nach Verbrauch verteilen.
@@ -95,7 +96,7 @@ Ausführlich im **[Handbuch](docs/README.md)**.
   mit einem Klick als Buchung des Jahres übernehmen (Betrag, Kostenart, Beleg aus den Vertragsunterlagen), Hinweis und „Buchung angleichen“, wenn das Gebuchte nicht mehr zum Preis passt;
   **Erinnerungen per E-Mail**.
 - **Prüfliste „Bitte prüfen“** vor dem Export: fehlende MEA, ungespeicherte Vorauszahlungen, doppelte Kosten,
-  Kosten aus dem Vorjahr, die noch fehlen, und mehr.
+  Kosten aus dem Vorjahr, die noch fehlen, und mehr; Hinweise ausblendbar, Offenes aus dem Vorjahr bleibt im Blick.
 - **Export als PDF:** Brief nach DIN 5008 für Fensterumschläge mit GiroCode, Belegliste und Belegen als Anlagen;
   Mieter- und Eigentümer-Abrechnung je Mietobjekt.
 - **Dokumente:** Belege je Jahr und eine Ablage (Protokolle, Pläne, Verträge) mit zentraler Suche, Bearbeiten an Ort und Stelle und Vorschau beim Überfahren.

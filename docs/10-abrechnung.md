@@ -7,9 +7,16 @@ Oben auf der Übersicht der Immobilie und im Reiter Abrechnung des Mietobjekts. 
 | Art | Beispiele |
 |---|---|
 | **Fehler** (verfälschen die Abrechnung) | Kosten ohne Verteilung, fehlende MEA oder Wohnfläche, Vorauszahlung nur vorgeschlagen |
-| **Hinweis** (bitte ansehen) | Rest nicht verteilt, Kostenart doppelt, keine IBAN, Hausgeld fehlt, Schlüssel weicht von der Regel ab, Wasserstand zum Jahresanfang fehlt, Anfangsbestand der Rücklage fehlt, **Kostenart aus dem Vorjahr fehlt noch**, **„direkt für Mieter“ trotz kürzerer Mietzeit**, **„Eigentümer direkt“ bei Kosten, die meist die Gemeinschaft zahlt**, Mietrückstand, NK-Ergebnis noch nicht im Mietkonto |
+| **Hinweis** (bitte ansehen) | Rest nicht verteilt, Kostenart doppelt, keine IBAN, Hausgeld fehlt, Schlüssel weicht von der Regel ab, Wasserstand zum Jahresanfang fehlt, Anfangsbestand der Rücklage fehlt, **Kostenart aus dem Vorjahr fehlt noch**, **„direkt für Mieter“ trotz kürzerer Mietzeit**, **„Eigentümer direkt“ bei Kosten, die meist die Gemeinschaft zahlt**, Mietrückstand, NK-Ergebnis noch nicht im Mietkonto, Nachzahlung oder Guthaben eines Eigentümers offen |
 
 Jeder Punkt führt per Link an die richtige Stelle. Bei offenen Fehlern fragt „PDF speichern“ nach.
+
+- **Lange Liste:** Die ersten fünf Punkte sind sichtbar, Fehler zuerst. „… weitere anzeigen“ klappt den Rest auf.
+- **ausblenden** nimmt einen Hinweis für dieses Jahr aus der Liste, z. B. wenn eine Kostenart weggefallen ist. Unten steht
+  „… ausgeblendet“, dort holst du ihn mit „einblenden“ zurück. Fehler lassen sich nicht ausblenden.
+- **Startjahr:** „2025 nicht mehr beachten“ (oder Stammdaten der Immobilie → **„Bitte prüfen“ ab Jahr**) blendet alle
+  Hinweise zu früheren Jahren aus. Die Daten bleiben erhalten.
+- **Offenes aus dem Vorjahr:** Mit Startjahr erinnert die Liste im neuen Jahr, solange im Vorjahr noch Punkte offen sind.
 
 ## Zwei Abrechnungen je Mietobjekt
 

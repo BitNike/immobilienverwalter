@@ -1485,3 +1485,170 @@ def test_kassenpruefung():
     pdf = PdfReader(io.BytesIO(r.data))
     assert r.mimetype == "application/pdf" and "Beleg Nr. 2 · 2026" in pdf.pages[-1].extract_text()
     assert sum("Beleg Nr." in p.extract_text() for p in pdf.pages) == 1  # gemeinsamer Beleg nur einmal angehängt
+
+
+def test_ausgleich_eigentuemer():
+    """Nachzahlungen/Guthaben der Eigentümer: übernehmen, bezahlen, Teilzahlung, Erinnerung, kein Einfluss auf Hausgeld."""
+    import core
+    from datetime import date
+    j = date.today().year - 1  # abgeschlossenes Jahr
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s["uid"] = 1
+    r = c.post("/immobilien/neu", data={"name": "Ausgleichhof", "weg": "on"}, content_type="multipart/form-data")
+    iid = int(ok(r, 302).headers["Location"].rstrip("/").split("/")[-1])
+    with app.app_context():
+        for n in ("Anna", "Bernd", "Carla"):
+            core.exe("INSERT INTO benutzer (benutzername, passwort_hash, vorname, name, rolle) VALUES (?, '', ?, 'Muster', ?)",
+                     (f"~ag{n}", n, core.OHNE_ZUGANG))
+        eigs = [core.one("SELECT id FROM benutzer WHERE benutzername = ?", (f"~ag{n}",))["id"] for n in ("Anna", "Bernd", "Carla")]
+    for n, e in (("A1", eigs[0]), ("A2", eigs[0]), ("B1", eigs[1]), ("C1", eigs[2])):
+        post(c, f"/immobilien/{iid}/wohnungen/neu", data={"bezeichnung": n, "mea": "250/1000", "eigentuemer_id": str(e)})
+    with app.app_context():
+        ka = core.one("SELECT id FROM kostenart WHERE name = 'Gartenpflege'")["id"]
+        wid = {w["bezeichnung"]: w["id"] for w in core.rows("SELECT * FROM wohnung WHERE immobilie_id = ?", (iid,))}
+    post(c, f"/immobilien/{iid}/buchungen?jahr={j}", data={"datum": f"{j}-03-01", "text": "Gärtner", "ziel": str(ka),
+                                                           "betrag": "400", "art": "ausgabe", "bezahlt": "konto"})
+    # je Wohnung 100 €: Anna 60 + 90 gezahlt → 50 Nachzahlung; Bernd 130 → 30 Guthaben; Carla ohne Hausgeld → kein Ergebnis
+    post(c, f"/immobilien/{iid}/hausgeld?jahr={j}", data={f"hg_{wid['A1']}": "60", f"hg_{wid['A2']}": "90", f"hg_{wid['B1']}": "130"})
+    url = f"/immobilien/{iid}?jahr={j}"
+
+    def seite(u=url):
+        return ok(c.get(u)).get_data(as_text=True)
+
+    def zeile(n):
+        with app.app_context():
+            return core.one("SELECT * FROM ausgleich WHERE immobilie_id = ? AND name = ?", (iid, n))
+
+    html = seite()
+    assert "Anna Muster: 50,00 € Nachzahlung" in html and "Bernd Muster: 30,00 € Guthaben" in html
+    assert "Carla Muster: " not in html
+    assert f"Eigentümer-Abrechnung {j}: Ergebnis von Anna Muster, Bernd Muster noch nicht" in html
+    assert "noch nicht übernommen" not in seite(f"/immobilien/{iid}?jahr={j + 1}")  # noch ungenutzt: im Folgejahr kein Lärm
+    neu = f"/immobilien/{iid}/ausgleich/neu"
+    post(c, neu, data={"jahr": j, "aktion": "abrechnung", "eigentuemer": eigs[0]})
+    assert zeile("Anna Muster")["betrag"] == 50 and not zeile("Bernd Muster")
+    assert f"Eigentümer-Abrechnung {j}: Ergebnis von Bernd Muster noch nicht" in seite(f"/immobilien/{iid}?jahr={j + 1}")
+    post(c, neu, data={"jahr": j, "aktion": "abrechnung"})
+    post(c, neu, data={"jahr": j, "aktion": "abrechnung"})  # zweimal: keine Doppel
+    a, b = zeile("Anna Muster"), zeile("Bernd Muster")
+    assert b["betrag"] == -30
+    for u in (url, f"/immobilien/{iid}?jahr={j + 1}"):  # Erinnerung auch im Folgejahr
+        html = seite(u)
+        assert f"Nachzahlung {j} von Anna Muster: 50,00 € noch offen" in html
+        assert f"Guthaben {j} für Bernd Muster: 30,00 € noch nicht ausgezahlt" in html
+    assert "€ noch offen" not in seite(f"/immobilien/{iid}?jahr={j - 1}")
+    # Anna Teilzahlung, Bernd nur Datum = voll ausgezahlt
+    form = {"jahr": j, f"a{a['id']}_art": "nachzahlung", f"a{a['id']}_betrag": "50,00", f"a{a['id']}_gezahlt": "20",
+            f"a{a['id']}_datum": f"{j + 1}-02-01", f"a{b['id']}_art": "guthaben", f"a{b['id']}_betrag": "30,00",
+            f"a{b['id']}_gezahlt": "", f"a{b['id']}_datum": f"{j + 1}-02-02"}
+    post(c, f"/immobilien/{iid}/ausgleich", data=form)
+    assert zeile("Bernd Muster")["gezahlt"] == 30 and zeile("Bernd Muster")["betrag"] == -30
+    html = seite()
+    assert "Anna Muster: 30,00 € noch offen" in html and "Guthaben" in html and "nicht ausgezahlt" not in html
+    # Zahlungen ändern weder Hausgeld noch Ergebnis; spätere Kosten fallen als Abweichung auf
+    assert "Abrechnung ergibt jetzt" not in html
+    post(c, f"/immobilien/{iid}/buchungen?jahr={j}", data={"datum": f"{j}-04-01", "text": "Hecke", "ziel": str(ka),
+                                                           "betrag": "40", "art": "ausgabe", "bezahlt": "konto"})
+    html = seite()
+    assert "Abrechnung ergibt jetzt 70,00 € Nachzahlung" in html and "Abrechnung ergibt jetzt 20,00 € Guthaben" in html
+    form[f"a{a['id']}_betrag"], form[f"a{a['id']}_gezahlt"] = "70", "70"
+    post(c, f"/immobilien/{iid}/ausgleich", data=form)
+    assert "Alles ausgeglichen" in seite() and "€ noch offen" not in seite()
+    # Von Hand, auch frühere Eigentümer; doppelter Name wird abgelehnt
+    post(c, neu, data={"jahr": j, "name": "Dora Früher", "art": "nachzahlung", "betrag": "12,50"})
+    assert zeile("Dora Früher")["gezahlt"] is None and "Dora Früher: 12,50 € noch offen" in seite()
+    c.post(neu, data={"jahr": j, "name": "Dora Früher", "betrag": "1"})
+    c.post(neu, data={"jahr": date.today().year, "aktion": "abrechnung"})  # laufendes Jahr: abgelehnt
+    with c.session_transaction() as s:
+        assert len([1 for kat, _m in s.pop("_flashes", []) if kat == "fehler"]) == 2
+    with app.app_context():
+        assert core.one("SELECT COUNT(*) AS n FROM ausgleich WHERE immobilie_id = ?", (iid,))["n"] == 3
+    post(c, f"/ausgleich/{zeile('Dora Früher')['id']}/loeschen")
+    assert not zeile("Dora Früher")
+    with c.session_transaction() as s:  # nur Admin
+        s["uid"] = eigs[0]
+    assert c.post(neu, data={"jahr": j, "name": "X", "betrag": "1"}).status_code in (302, 403) and not zeile("X")
+    with c.session_transaction() as s:
+        s.clear()
+        s["uid"] = 1
+    post(c, f"/immobilien/{iid}/loeschen")
+    with app.app_context():
+        assert not core.one("SELECT 1 FROM ausgleich")
+
+
+def test_pruefliste():
+    """Liste „Bitte prüfen“: ausblenden, einklappen, Startjahr, Offenes aus dem Vorjahr, Kostenart jetzt beim Haus."""
+    import core
+    from datetime import date
+    j = date.today().year
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s["uid"] = 1
+    r = c.post("/immobilien/neu", data={"name": "Prüflistenhof", "weg": "on"}, content_type="multipart/form-data")
+    iid = int(ok(r, 302).headers["Location"].rstrip("/").split("/")[-1])
+    post(c, f"/immobilien/{iid}/wohnungen/neu", data={"bezeichnung": "L1", "mea": "1000/1000", "eigentuemer_id": "1"})
+    with app.app_context():
+        wid = core.one("SELECT id FROM wohnung WHERE immobilie_id = ?", (iid,))["id"]
+        ka = {k["name"]: k["id"] for k in core.rows("SELECT * FROM kostenart WHERE aktiv = 1")}
+        namen = ["Gartenpflege", "Gebäudereinigung", "Schornsteinfeger", "Aufzug", "Verwaltung"]
+        for n in namen:
+            core.exe("INSERT INTO kosten (immobilie_id, jahr, kostenart_id, betrag) VALUES (?, ?, ?, 10)", (iid, j - 1, ka[n]))
+        for n in ("Hausmeister", "Müllentsorgung"):
+            core.exe("INSERT INTO kosten (immobilie_id, jahr, wohnung_id, kostenart_id, betrag) VALUES (?, ?, ?, ?, 10)",
+                     (iid, j - 1, wid, ka[n]))
+    url, akt = f"/immobilien/{iid}?jahr={j}", f"/immobilien/{iid}/pruefliste"
+
+    def seite(u=url):
+        return ok(c.get(u)).get_data(as_text=True)
+
+    html = seite()
+    assert "weitere anzeigen" in html and "weniger anzeigen" in html and f"{j - 1} nicht mehr beachten" in html
+    # Hausmeister jetzt für das ganze Haus gebucht: kein Hinweis mehr bei der Wohnung, Müll schon
+    assert "„Hausmeister“ war" in html
+    post(c, f"/immobilien/{iid}/buchungen?jahr={j}", data={"datum": f"{j}-01-01", "text": "HM", "ziel": str(ka["Hausmeister"]),
+                                                           "betrag": "5", "art": "ausgabe", "bezahlt": "konto"})
+    html = seite()
+    assert "„Hausmeister“ war" not in html and "„Müllentsorgung“ war" in html
+    # Ausblenden wirkt je Jahr, auch auf der Seite des Mietobjekts, und ist umkehrbar
+    text = f"L1: „Müllentsorgung“ war {j - 1} bei den Kosten der Wohnung, {j} noch nicht."
+    r = post(c, akt, data={"jahr": j, "text": text, "aktion": "ausblenden", "next": f"/wohnungen/{wid}?"})
+    assert r.headers["Location"].rstrip("?").endswith(f"/wohnungen/{wid}")
+    for u in (url, f"/wohnungen/{wid}?jahr={j}"):
+        html = seite(u)
+        assert "1 Hinweis ausgeblendet" in html and text in html.split("ausgeblendet</summary>")[1]
+        assert text not in html.split("ausgeblendet</summary>")[0]
+    assert post(c, akt, data={"jahr": j, "text": text, "aktion": "einblenden", "next": "//boese.example"}).headers["Location"] \
+        .endswith(f"/immobilien/{iid}")
+    assert "ausgeblendet</summary>" not in seite()
+    # Fehler (rot) lassen sich nicht ausblenden
+    post(c, f"/immobilien/{iid}/wohnungen/neu", data={"bezeichnung": "Ohne MEA", "eigentuemer_id": "1"})
+    post(c, f"/immobilien/{iid}/buchungen?jahr={j}", data={"datum": f"{j}-01-02", "text": "Aufzug", "ziel": str(ka["Aufzug"]),
+                                                           "betrag": "5", "art": "ausgabe", "bezahlt": "konto"})
+    fehler = "Ohne MEA: Keine MEA hinterlegt. Kosten nach MEA entfallen auf dieses Mietobjekt mit 0 €."
+    assert fehler in seite()
+    post(c, akt, data={"jahr": j, "text": fehler, "aktion": "ausblenden"})
+    assert "ausgeblendet</summary>" not in seite() and fehler in seite()
+    # Startjahr: Vorjahr meldet nichts mehr, weder im Vergleich noch in seiner eigenen Liste
+    assert "Bitte prüfen (" in seite(f"/immobilien/{iid}?jahr={j - 1}")
+    post(c, akt, data={"jahr": j, "aktion": "startjahr"})
+    html = seite()
+    assert f"{j - 1} gab es" not in html and f"war {j - 1}" not in html and "nicht mehr beachten" not in html and fehler in html
+    assert "Bitte prüfen (" not in seite(f"/immobilien/{iid}?jahr={j - 1}")
+    assert "ist noch nicht fertig" not in html
+    # Startjahr im Vorjahr: Offenes aus dem Vorjahr steht als ein Punkt in der Liste des neuen Jahres
+    post(c, f"/immobilien/{iid}/stammdaten", data={"name": "Prüflistenhof", "weg": "on", "pruefen_ab": str(j - 1)})
+    html = seite()
+    assert f"{j - 1} ist noch nicht fertig:" in html and f"Gartenpflege: {j - 1} gab es" in html
+    # und das Ergebnis der Eigentümer-Abrechnung wird im neuen Jahr angemahnt, auch ohne vorherige Nutzung
+    with app.app_context():
+        wids = [w["id"] for w in core.rows("SELECT id FROM wohnung WHERE immobilie_id = ?", (iid,))]
+    post(c, f"/immobilien/{iid}/hausgeld?jahr={j - 1}", data={f"hg_{w}": "3" for w in wids})
+    assert f"Eigentümer-Abrechnung {j - 1}: Ergebnis von" in seite()
+    c.post(f"/immobilien/{iid}/stammdaten", data={"name": "Prüflistenhof", "weg": "on", "pruefen_ab": "26"})  # abgelehnt
+    with app.app_context():
+        assert core.one("SELECT pruefen_ab FROM immobilie WHERE id = ?", (iid,))["pruefen_ab"] == j - 1
+    with c.session_transaction() as s:
+        s.clear()
+        s["uid"] = 1
+    post(c, f"/immobilien/{iid}/loeschen")

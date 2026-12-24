@@ -4,6 +4,10 @@
 Reiter **Buchungen** der Immobilie, Ziel „Hausgeld <Eigentümer> – <Wohnung>“. Das gibt es nur bei einer WEG und nur,
 wenn das Mietobjekt einen Eigentümer hat. Siehe [Hausgeld](05-buchungen.md#hausgeld-nur-weg).
 
+**Ein Eigentümer überweist die Nachzahlung aus der letzten Abrechnung. Wohin damit?**
+Übersicht der Immobilie, Abrechnungsjahr wählen, „Nachzahlungen und Guthaben“. Nicht als Hausgeld buchen.
+Siehe [WEG](12-weg.md#nachzahlungen-und-guthaben-der-eigentümer).
+
 **Eine Kostenart fehlt in der Auswahl.**
 Sie steht im Reiter Umlageschlüssel auf „nicht genutzt“ oder ist unter Einstellungen → Kostenarten deaktiviert.
 
@@ -25,7 +29,7 @@ Es fehlt der Zählerstand zum Jahresende (oder zum Auszug). Trag ihn im Reiter Z
 
 **Meine Liste „Bitte prüfen“ meldet eine Kostenart aus dem Vorjahr.**
 Sie hatte im Vorjahr Kosten und im aktuellen Jahr noch nicht. Erfassen, oder bei der Immobilie auf „nicht genutzt“ setzen,
-wenn sie weggefallen ist.
+wenn sie weggefallen ist. Einzelne Hinweise lassen sich auch [ausblenden](10-abrechnung.md#prüfliste-bitte-prüfen).
 
 **Die Wohnung kostet mehr, als beim Mieter steht. Fehlt da etwas?**
 Nein, wenn er nicht das ganze Jahr da war. Kosten für Monate ohne Mieter (Leerstand) und nicht umlagefähige Kosten trägt

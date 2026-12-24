@@ -30,13 +30,34 @@
 </select>
 {%- endmacro %}
 
-{% macro pruefliste(punkte) -%}
-{% if punkte %}
-<div class="pruefliste">
-  <strong>Bitte prüfen</strong>
-  <ul>
-    {% for p in punkte %}<li class="{{ p.art }}"><a href="{{ p.link }}">{{ p.text }}</a></li>{% endfor %}
-  </ul>
+{% macro pruefpunkt(p, pl, aktion) -%}
+<li class="{{ p.art }}"><a href="{{ p.link }}">{{ p.text }}</a>
+  {%- if pl.darf and p.art == 'hinweis' %} <form method="post" action="{{ url_for('pruefliste_aendern', iid=pl.iid) }}">
+    <input type="hidden" name="jahr" value="{{ pl.jahr }}"><input type="hidden" name="text" value="{{ p.text }}">
+    <input type="hidden" name="next" value="{{ request.full_path }}"><input type="hidden" name="aktion" value="{{ aktion }}">
+    <button class="link-knopf" title="{{ 'Hinweis wieder in der Liste zeigen' if aktion == 'einblenden' else 'Diesen Hinweis für %s nicht mehr zeigen' % pl.jahr }}">{{ aktion }}</button></form>{% endif %}</li>
+{%- endmacro %}
+
+{% macro pruefliste(pl) -%}
+{% if pl.punkte or pl.ausgeblendet %}
+<div class="pruefliste" id="pruefliste">
+  {% if pl.punkte %}
+  <strong>Bitte prüfen ({{ pl.punkte|length }})</strong> {{ info("Rot: verfälscht die Abrechnung und muss behoben werden. Schwarz: bitte ansehen.\n\nBrauchst du einen schwarzen Hinweis nicht, klick auf „ausblenden“. Er verschwindet für dieses Jahr und lässt sich unten wieder einblenden. Ändert sich der Hinweis (z. B. der Betrag), erscheint er neu.\n\nAb welchem Jahr geprüft wird, stellst du in den Stammdaten der Immobilie ein.") }}
+  <ul>{% for p in pl.punkte[:5] %}{{ pruefpunkt(p, pl, 'ausblenden') }}{% endfor %}</ul>
+  {% if pl.punkte|length > 5 %}
+  <details class="weitere"><summary><span class="zu">{{ pl.punkte|length - 5 }} weitere anzeigen</span><span class="auf">weniger anzeigen</span></summary>
+    <ul>{% for p in pl.punkte[5:] %}{{ pruefpunkt(p, pl, 'ausblenden') }}{% endfor %}</ul></details>
+  {% endif %}
+  {% endif %}
+  {% if pl.ausgeblendet %}
+  <details class="weitere"><summary class="leise">{{ pl.ausgeblendet|length }} {{ 'Hinweis' if pl.ausgeblendet|length == 1 else 'Hinweise' }} ausgeblendet</summary>
+    <ul>{% for p in pl.ausgeblendet %}{{ pruefpunkt(p, pl, 'einblenden') }}{% endfor %}</ul></details>
+  {% endif %}
+  {% if pl.vorjahr and pl.darf %}
+  <form method="post" action="{{ url_for('pruefliste_aendern', iid=pl.iid) }}">
+    <input type="hidden" name="jahr" value="{{ pl.jahr }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+    <button class="link-knopf" name="aktion" value="startjahr" title="Keine Hinweise mehr zu {{ pl.jahr - 1 }} und davor. Ab {{ pl.jahr + 1 }} erinnert die Liste an Offenes aus dem Vorjahr. Deine Daten bleiben erhalten.">{{ pl.jahr - 1 }} nicht mehr beachten</button></form>
+  {% endif %}
 </div>
 {% endif %}
 {%- endmacro %}
@@ -218,6 +239,7 @@ onsubmit="var o = {{ vorhanden|tojson|forceescape }}[this.kostenart_id.value]; r
   </label>{% endif %}
   <label class="haken breit"><input type="checkbox" name="weg" {{ 'checked' if i.weg }}>
     <span>Eigentümergemeinschaft (WEG): zusätzlich eine Eigentümer-Abrechnung je Wohnung erstellen (Kosten gegen Hausgeld)</span></label>
+  {{ feld('pruefen_ab', '„Bitte prüfen“ ab Jahr', i.pruefen_ab or '', typ='number', attrs='min="1990" max="2200"', hinweis='Frühere Jahre werden nicht mehr gemeldet und nicht verglichen; ab hier erinnert die Liste im Folgejahr an Offenes. Leer = alle Jahre') }}
   {{ feld('absender', 'Absender', i.absender, breit=True, hinweis='z. B. „Hausverwaltung, Straße, PLZ Ort“ – leer = Eigentümer') }}
   {{ feld('kontoinhaber', 'Kontoinhaber', i.kontoinhaber) }}
   {{ feld('iban', 'IBAN', i.iban, attrs='autocomplete="off"') }}

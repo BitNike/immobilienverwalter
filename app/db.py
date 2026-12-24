@@ -396,6 +396,32 @@ MIGRATIONEN = [
     """
     ALTER TABLE benutzer ADD COLUMN angemeldet_tage INTEGER NOT NULL DEFAULT 30;
     """,
+    # 28: Nachzahlungen (betrag > 0) und Guthaben (< 0) der Eigentümer aus der WEG-Abrechnung des Jahres. gezahlt immer
+    #     positiv, NULL = noch nichts. uebernommen = Betrag stammt aus der Abrechnung (nicht von Hand).
+    """
+    CREATE TABLE ausgleich (
+        id INTEGER PRIMARY KEY,
+        immobilie_id INTEGER NOT NULL REFERENCES immobilie(id) ON DELETE CASCADE,
+        jahr INTEGER NOT NULL,
+        eigentuemer_id INTEGER REFERENCES benutzer(id) ON DELETE SET NULL,
+        name TEXT NOT NULL,
+        betrag REAL NOT NULL,
+        gezahlt REAL,
+        datum TEXT,
+        notiz TEXT NOT NULL DEFAULT '',
+        uebernommen INTEGER NOT NULL DEFAULT 0
+    );
+    """,
+    # 29: Liste „Bitte prüfen“: erst ab diesem Jahr prüfen (NULL = alle) und je Jahr ausgeblendete Hinweise
+    """
+    ALTER TABLE immobilie ADD COLUMN pruefen_ab INTEGER;
+    CREATE TABLE pruefung_ausgeblendet (
+        immobilie_id INTEGER NOT NULL REFERENCES immobilie(id) ON DELETE CASCADE,
+        jahr INTEGER NOT NULL,
+        text TEXT NOT NULL,
+        PRIMARY KEY (immobilie_id, jahr, text)
+    );
+    """,
 ]
 
 # Vorbelegte Kostenarten (Name, Nr. § 2 BetrKV, umlagefähig, Standardschlüssel)

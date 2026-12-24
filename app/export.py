@@ -164,7 +164,9 @@ def export_dokumente(d):
 def export(wid):
     partei = request.args.get("partei", "eigentuemer")
     d = brief_daten(wid, partei)
-    pruefung = pruefungen(d["immo"], berechnung(d["immo"], d["jahr"]), {wid})
+    import pruefliste
+    pruefung = pruefliste.aufbereiten(d["immo"], d["jahr"], pruefungen(d["immo"], berechnung(d["immo"], d["jahr"]), {wid}),
+                                      startjahr=False)
     return render_template("export/export.html", d=d, dokumente=export_dokumente(d), wid=wid, pruefung=pruefung,
                            belege=sum(len(gr["buchungen"]) for gr in belegliste(d)))
 
