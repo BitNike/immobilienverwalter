@@ -64,6 +64,14 @@
     knopf.setAttribute('aria-expanded', String(!zu));
   }
 
+  // Info-Symbole nahe am rechten Rand: Hinweis nach links aufklappen, sonst wäre er abgeschnitten
+  ['mouseover', 'focusin'].forEach(function (art) {
+    document.addEventListener(art, function (e) {
+      var i = e.target.closest && e.target.closest('.info');
+      if (i) i.classList.toggle('nach-links', i.getBoundingClientRect().left + 340 > document.documentElement.clientWidth);
+    });
+  });
+
   // Leeres Datumsfeld mit data-start (Mietkonto): beim Anklicken den Monatsersten der Zeile vorgeben, damit der Kalender
   // im richtigen Monat aufgeht. Nur Maus/Antippen: Wer mit Tab durchgeht, trägt nicht versehentlich ein Datum ein.
   document.addEventListener('pointerdown', function (e) {

@@ -154,12 +154,11 @@
       Rechnungen für das ganze Haus (z. B. Gebäudeversicherung, Schornsteinfeger, Allgemeinstrom) gehören zu den
       {% if ist_admin %}<a href="{{ url_for('immobilie', iid=immo.id) }}#kosten">Gebäudekosten der Immobilie</a>{% else %}Gebäudekosten der Immobilie{% endif %}
       und werden von dort automatisch verteilt.</p>
-    <p class="leise">Zum Beispiel die Heizkostenabrechnung des Messdienstes, die Grundsteuer oder die Müllgebühr der Wohnung.
-      „Für Mieter …“ = der Betrag gilt bereits für dessen Zeitraum und wird zu 100 % umgelegt.</p>
+    <p class="leise">Zum Beispiel die Heizkostenabrechnung des Messdienstes, die Grundsteuer oder die Müllgebühr der Wohnung.</p>
     <form method="post" action="{{ url_for('wohnung_kosten_neu', wid=w.id) }}" class="zeile" {{ doppelt_rueckfrage(vorhanden, jahr) }}>
       <label>Kostenart{{ kostenart_auswahl(kostenarten) }}</label>
       <label>Betrag (€)<input class="betrag" name="betrag" inputmode="decimal" required></label>
-      <label>Zuordnung
+      <label><span>Zuordnung {% if not extern %}{{ info("Wohnung – zeitanteilig: Der Betrag gilt für die Wohnung und das ganze Jahr (z. B. Müllgebühr, Grundsteuer). Jeder Mieter zahlt nur seine Monate, Leerstand trägt der Eigentümer. Im Zweifel diese Auswahl.\n\nFür Mieter … (100 %): Der Betrag ist schon genau für den Zeitraum dieses Mieters berechnet (z. B. seine Heizkostenabrechnung vom Messdienst). Er zahlt ihn ganz.") }}{% endif %}</span>
         <select name="mv_id">
           <option value="">Wohnung – zeitanteilig auf die Mieter</option>
           {% for p in r.parteien %}<option value="{{ p.mv.id }}">Für Mieter {{ mv_name(p.mv) }} (100 %)</option>{% endfor %}

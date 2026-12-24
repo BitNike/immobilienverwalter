@@ -33,7 +33,7 @@ Du erfasst sie im Reiter **Abrechnung** unter der Kostenaufstellung:
 
 | Zuordnung | Verteilung |
 |---|---|
-| Wohnung – zeitanteilig auf die Mieter | nach Monaten auf alle Mieter des Jahres, Rest Leerstand |
+| Wohnung – zeitanteilig auf die Mieter | nach Monaten auf alle Mieter des Jahres, Rest Leerstand; richtig bei Jahresbeträgen wie Müllgebühr oder Grundsteuer, im Zweifel diese Auswahl |
 | Für Mieter … (100 %) | ganz für diesen Mieter, z. B. eine Einzelabrechnung des Messdienstes, die bereits seinen Zeitraum abdeckt |
 
 **Bei einer WEG** gibt es zusätzlich die Auswahl **Bezahlt**:

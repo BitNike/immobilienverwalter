@@ -912,6 +912,7 @@ def test_gesamter_ablauf():
     post(c, "/einstellungen/admin/wohnungen/2", data={"bezeichnung": "OG", "wohnflaeche": "50", "mea": "60",
                                                         "mea_basis": "1000", "immobilie_id": "1",
                                                         "eigentuemer_id": "2"})
+    assert "Zuordnung <span class=\"info\"" in ok(c.get("/wohnungen/2")).get_data(as_text=True)
     # Mieter rechnet der Eigentümer selbst ab: nur Eigentümer-Abrechnung, kein „Leerstand“
     post(c, "/einstellungen/admin/wohnungen/2", data={"bezeichnung": "OG", "wohnflaeche": "50", "mea": "60",
                                                         "mea_basis": "1000", "immobilie_id": "1",

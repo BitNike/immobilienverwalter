@@ -412,3 +412,4 @@ table.ablage-liste td:nth-child(2), table.ablage-liste tr.in-bearbeitung td { wi
 table.ablage-liste td.jahr-spalte { min-width: 56px; }
 table.ablage-liste tr.kategorie th { font-family: var(--schrift-titel); font-weight: normal; font-size: 1.05rem; padding-top: 20px; }
 .in-bearbeitung textarea.waechst { field-sizing: content; min-height: 76px; max-height: 320px; margin-top: 0; }
+.info.nach-links::after, th .info.nach-links::after, label .info.nach-links::after { left: auto !important; right: -10px !important; }
