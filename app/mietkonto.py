@@ -73,6 +73,21 @@ def konto(mv, bis_jahr=None, heute=None):
     return {"jahre": jahre, "beginn": beginn, "erstes": erstes, "stand": saldo}
 
 
+def vorauszahlung(mv, j):
+    """Im Jahr j gezahlte Nebenkosten laut Mietkonto oder None, wenn dort nichts eingetragen ist.
+    „gilt“ nur, wenn jeder Monat erfasst und die Miete des Jahres voll bezahlt ist: Bei einer Teilzahlung ist offen,
+    wie viel davon Nebenkosten sind, das muss der Vermieter entscheiden."""
+    gezahlt = {z["monat"]: z for z in rows("SELECT * FROM mietzahlung WHERE mv_id = ? AND jahr = ? AND monat IS NOT NULL "
+                                           "AND gezahlt IS NOT NULL", (mv["id"], j))}
+    monate = monate_im_jahr(mv, j)
+    z = [gezahlt[m] for m in monate if m in gezahlt]
+    if not z:
+        return None
+    offen = rund(sum(x["kaltmiete"] + x["nebenkosten"] - x["gezahlt"] for x in z))
+    return {"betrag": rund(sum(x["nebenkosten"] for x in z)), "erfasst": len(z), "monate": len(monate), "offen": offen,
+            "gilt": len(z) == len(monate) and offen < 0.005}
+
+
 def nk_ergebnis(mv, w, j):
     """Ergebnis der Betriebskostenabrechnung j für dieses Mietverhältnis als Vorschlag für das Mietkonto."""
     if not w["immobilie_id"]:

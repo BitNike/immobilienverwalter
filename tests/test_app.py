@@ -1248,6 +1248,29 @@ def test_mietkonto():
     with app.app_context():
         assert not core.one("SELECT 1 FROM mietzahlung WHERE text = 'Mahngebühr'")
 
+    # Vorauszahlung aus dem Mietkonto: erst wenn alle Monate erfasst und voll bezahlt sind; von Hand hat Vorrang
+    def partei(j):
+        with app.app_context():
+            erg = __import__("immobilien").berechnung(core.one("SELECT * FROM immobilie WHERE id = ?", (iid,)), j)
+            return erg["wohnungen"][wid]["parteien"][0], (wid, mid) in erg["vz_gespeichert"]
+    assert partei(2025)[1] is False  # Dezember nur teilweise bezahlt
+    seite = ok(c.get(f"/wohnungen/{wid}?jahr=2025")).get_data(as_text=True)
+    assert "Im Mietkonto fehlen 250,00 €" in seite and "aus dem Mietkonto</small>" not in seite
+    post(c, f"/mieter/{mid}/mietkonto", data={"jahr": "2027", "m1_gezahlt": "800"})
+    assert "erst 1 von 12 Monaten" in ok(c.get(f"/wohnungen/{wid}?jahr=2027")).get_data(as_text=True)
+    c.get(f"/wohnungen/{wid}?jahr=2025")
+    post(c, f"/mieter/{mid}/mietkonto", data={"jahr": "2025", "m11_gezahlt": "750", "m12_gezahlt": "750"})
+    p, fest = partei(2025)
+    assert fest and p["vorauszahlung"] == 300 and p["saldo"] == round(p["summe"] - 300, 2)
+    seite = ok(c.get(f"/wohnungen/{wid}?jahr=2025")).get_data(as_text=True)
+    assert "✓ aus dem Mietkonto" in seite and 'placeholder="300,00"' in seite and "noch nicht gespeichert" not in seite
+    assert "300,00 €" in ok(c.get(f"/wohnungen/{wid}/export/brief?partei={mid}")).get_data(as_text=True)
+    post(c, f"/wohnungen/{wid}/vorauszahlungen", data={f"vz_{mid}": "280"})
+    assert partei(2025)[0]["vorauszahlung"] == 280
+    assert "laut Mietkonto 300,00 €" in ok(c.get(f"/wohnungen/{wid}?jahr=2025")).get_data(as_text=True)
+    post(c, f"/wohnungen/{wid}/vorauszahlungen", data={f"vz_{mid}": ""})  # leeren = wieder automatisch
+    assert partei(2025)[0]["vorauszahlung"] == 300
+
 
 def test_vertrag_beleg():
     """Unterlage am Vertrag zugleich als Beleg an eine Buchung; Belege der Buchungen erscheinen beim Vertrag."""

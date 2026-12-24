@@ -21,8 +21,15 @@ Zeiten ohne Mieter sind **Leerstand**. Die Kosten dafür trägt der Eigentümer.
 ## Vorauszahlungen
 
 Im Reiter **Abrechnung** stehen je Mieter Monate, Kosten, Vorauszahlungen und Ergebnis.
-Die Vorauszahlung ist zunächst nur aus dem Monatsbetrag **vorgeschlagen**. Prüfe sie und speichere mit
-**„Vorauszahlungen speichern“**. Bis dahin meldet die Liste „Bitte prüfen“ einen Fehler.
+
+- **Mit Mietkonto:** Ist dort jeder Monat des Jahres eingetragen und die Miete voll bezahlt, übernimmt die Abrechnung die
+  Nebenkosten daraus automatisch („✓ aus dem Mietkonto“). Beispiel: 12 × 550 € gezahlt, davon 150 € Nebenkosten → 1.800 €.
+- **Ohne Mietkonto** ist die Vorauszahlung nur aus dem Monatsbetrag **vorgeschlagen**. Prüfe sie und speichere mit
+  **„Vorauszahlungen speichern“**. Bis dahin meldet die Liste „Bitte prüfen“ einen Fehler.
+- **Fehlen Monate oder ist Miete offen**, bleibt es beim Vorschlag. Die App kann nicht wissen, wie viel einer Teilzahlung
+  Nebenkosten sind, das trägst du selbst ein.
+- Ein eingetragener Betrag hat immer Vorrang. Weicht er vom Mietkonto ab, steht es daneben. Feld leeren und speichern =
+  wieder automatisch.
 
 ## Kosten der Wohnung
 
@@ -51,7 +58,8 @@ Die Kostenaufstellung zeigt sie mit dem Zusatz „Gebäudekosten der Immobilie�
 
 ## Mietkonto: Miete und Zahlungen Monat für Monat
 
-Für die Nebenkostenabrechnung brauchst du das Mietkonto nicht. Es hilft, wenn Mieter **Miete und Nebenkosten in einer
+Für die Nebenkostenabrechnung brauchst du das Mietkonto nicht, ist es vollständig, liefert es aber die
+[Vorauszahlungen](#vorauszahlungen). Es hilft, wenn Mieter **Miete und Nebenkosten in einer
 Summe** überweisen und du den Überblick über **Rückstände** behalten oder sie belegen musst, z. B. gegenüber einem Anwalt.
 
 ![Mietkonto mit Teilzahlungen und Rückstand (Demo-Daten)](bilder/06-mietkonto.png)

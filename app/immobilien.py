@@ -101,11 +101,27 @@ def berechnung(immo, j):
     hausgeld, hausgeld_offen = hausgeld_aus_buchungen(iid, j)
     for wid, h in hausgeld.items():  # Hausgeld aus Buchungen hat Vorrang vor dem von Hand eingetragenen
         vz[(wid, None)] = h["betrag"]
+    import mietkonto  # erst hier: mietkonto importiert dieses Modul
+    vz_mietkonto = {mv["id"]: v for mv in mvs if (v := mietkonto.vorauszahlung(mv, j))}
+    for mv in mvs:  # vollständig bezahltes Mietkonto: Nebenkosten übernehmen, von Hand Gespeichertes hat Vorrang
+        if vz_mietkonto.get(mv["id"], {}).get("gilt"):
+            vz.setdefault((mv["wohnung_id"], mv["id"]), vz_mietkonto[mv["id"]]["betrag"])
     erg = berechne(date(j, 1, 1), date(j, 12, 31), immo, wohnungen, kosten, kostenarten, mvs, zaehler, vz)
     erg["vz_gespeichert"] = set(vz)
+    erg["vz_mietkonto"] = vz_mietkonto
     erg["hausgeld_buchungen"] = {wid: h["anzahl"] for wid, h in hausgeld.items()}
     erg["hausgeld_offen"] = hausgeld_offen
     return erg
+
+
+def _mietkonto_grund(v):
+    """Warum die Vorauszahlung nicht aus dem Mietkonto übernommen wurde (Zusatz in der Prüfliste)."""
+    if not v:
+        return ""
+    if v["erfasst"] < v["monate"]:
+        return f" Im Mietkonto sind erst {v['erfasst']} von {v['monate']} Monaten eingetragen."
+    return (f" Im Mietkonto fehlen {de_num(v['offen'])} €. Bitte selbst eintragen, wie viel der Zahlungen "
+            "Nebenkosten sind.")
 
 
 def buchungen_filtern(buchungen, f):
@@ -279,7 +295,8 @@ def pruefungen(immo, erg, wids, ganze_immobilie=False):
         for p in ([] if w["mieter_extern"] else r["parteien"]):
             if (wid, p["mv"]["id"]) not in erg["vz_gespeichert"]:
                 punkt(f"{w['bezeichnung']}: Die Vorauszahlung von {mv_name(p['mv'])} ist nur vorgeschlagen "
-                      f"({de_num(p['vorauszahlung_soll'])} €) und noch nicht gespeichert.", abrechnung)
+                      f"({de_num(p['vorauszahlung_soll'])} €) und noch nicht gespeichert."
+                      + _mietkonto_grund(erg["vz_mietkonto"].get(p["mv"]["id"])), abrechnung)
         for name in fehlende_kostenarten(immo["id"], j, wid):
             punkt(f"{w['bezeichnung']}: „{name}“ war {j - 1} bei den Kosten der Wohnung, {j} noch nicht.",
                   abrechnung, "hinweis")

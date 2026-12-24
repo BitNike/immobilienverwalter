@@ -39,7 +39,7 @@
   <div class="tabelle">
   <table class="abrechnung">
     <thead><tr><th>Partei</th><th>Nutzungszeitraum</th><th class="zahl">Monate</th><th class="zahl">Kosten</th>
-      <th class="zahl">Vorauszahlungen</th><th class="zahl">Ergebnis</th><th class="aktionen">Abrechnung</th></tr></thead>
+      <th class="zahl">Vorauszahlungen{% if not extern %} {{ info("Ist das Mietkonto für alle Monate des Jahres eingetragen und voll bezahlt, werden die Nebenkosten daraus automatisch übernommen.\n\nSonst steht hier nur ein Vorschlag (Monatsbetrag × Monate): Betrag eintragen und speichern.\n\nEin eingetragener Betrag hat immer Vorrang. Feld leeren und speichern = wieder automatisch.") }}{% endif %}</th><th class="zahl">Ergebnis</th><th class="aktionen">Abrechnung</th></tr></thead>
     {% if not extern %}
     <tbody>
     {% for p in r.parteien %}
@@ -48,10 +48,12 @@
       <td>{{ p.von|datum }} – {{ p.bis|datum }}</td>
       <td class="zahl">{{ p.monate|monate }} <small class="leise">({{ p.prozent|num(0) }} %)</small></td>
       <td class="zahl">{{ p.summe|eur }}</td>
+      {% set mk = erg.vz_mietkonto.get(p.mv.id) %}{% set mk = mk if mk and mk.gilt else none %}
       <td class="zahl">{% if darf %}<input class="betrag" form="vz" name="vz_{{ p.mv.id }}" inputmode="decimal"
-          value="{{ vz_gespeichert[p.mv.id]|num if p.mv.id in vz_gespeichert else '' }}" placeholder="{{ p.vorauszahlung_soll|num }}"
-          title="Leer = Soll ({{ p.mv.vorauszahlung_monat|eur }} × Monate)">
-          {% if p.mv.id not in vz_gespeichert %}<br><small class="warnung">nur Vorschlag, nicht gespeichert</small>{% endif %}
+          value="{{ vz_gespeichert[p.mv.id]|num if p.mv.id in vz_gespeichert else '' }}" placeholder="{{ (mk.betrag if mk else p.vorauszahlung_soll)|num }}"
+          title="{% if mk %}Leer = Nebenkosten laut Mietkonto{% else %}Leer = Soll ({{ p.mv.vorauszahlung_monat|eur }} × Monate){% endif %}">
+          {% if p.mv.id not in vz_gespeichert %}<br>{% if mk %}<small class="leise">✓ aus dem Mietkonto</small>{% else %}<small class="warnung">nur Vorschlag, nicht gespeichert</small>{% endif %}
+          {% elif mk and (mk.betrag - vz_gespeichert[p.mv.id])|abs >= 0.005 %}<br><small class="warnung">laut Mietkonto {{ mk.betrag|eur }}</small>{% endif %}
           {% else %}{{ p.vorauszahlung|eur }}{% endif %}</td>
       <td class="zahl">{{ saldo(p.saldo) }}</td>
       <td class="aktionen"><a class="btn klein" href="{{ url_for('export', wid=w.id, partei=p.mv.id) }}" title="Nebenkostenabrechnung für diesen Mieter">{{ icon('download', 16) }}<span>Mieter</span></a></td>

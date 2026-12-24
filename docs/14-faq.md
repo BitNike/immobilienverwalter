@@ -37,6 +37,7 @@ ist für den Überblick über Zahlungen und Rückstände da und beginnt erst mit
 
 **Der Mieter überweist Miete und Nebenkosten in einer Summe.**
 Im Reiter Mietkonto die Summe unter „gezahlt“ eintragen. Das Soll setzt sich aus Kaltmiete und NK-Vorauszahlung zusammen.
+Sind alle Monate voll bezahlt, übernimmt die Abrechnung die Nebenkosten daraus automatisch.
 
 **Erinnerungsmails kommen nicht an.**
 E-Mail-Versand einrichten (Testmail unter Einstellungen → SMTP / E-Mail), beim Empfänger eine E-Mail-Adresse und den Haken
