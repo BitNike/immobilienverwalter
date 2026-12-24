@@ -16,8 +16,8 @@ def aufbereiten(immo, j, punkte, startjahr=True):
     weg = {r["text"] for r in rows("SELECT text FROM pruefung_ausgeblendet WHERE immobilie_id = ? AND jahr = ?", (immo["id"], j))}
     versteckt = [p for p in punkte if p["art"] == "hinweis" and p["text"] in weg]
     sichtbar = sorted((p for p in punkte if p not in versteckt), key=lambda p: p["art"] != "fehler")
-    # Knopf „<Vorjahr> nicht mehr beachten“, solange kein Startjahr gewählt ist und es überhaupt ein Vorjahr gibt
-    vorjahr = not immo["pruefen_ab"] and j <= date.today().year and one(
+    # Knopf „<Vorjahr> nicht mehr beachten“, solange das Vorjahr noch geprüft wird und es dort Kosten gibt
+    vorjahr = (immo["pruefen_ab"] or 0) < j <= date.today().year and one(
         "SELECT 1 FROM kosten WHERE immobilie_id = ? AND jahr = ?", (immo["id"], j - 1))
     return {"punkte": sichtbar, "ausgeblendet": versteckt, "iid": immo["id"], "jahr": j, "darf": ist_admin(),
             "vorjahr": bool(vorjahr)}

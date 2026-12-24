@@ -1616,11 +1616,11 @@ def test_pruefliste():
     assert r.headers["Location"].rstrip("?").endswith(f"/wohnungen/{wid}")
     for u in (url, f"/wohnungen/{wid}?jahr={j}"):
         html = seite(u)
-        assert "1 Hinweis ausgeblendet" in html and text in html.split("ausgeblendet</summary>")[1]
-        assert text not in html.split("ausgeblendet</summary>")[0]
+        assert "1 Hinweis ausgeblendet" in html and text in html.split("ausgeblendet <span")[1]
+        assert text not in html.split("ausgeblendet <span")[0]
     assert post(c, akt, data={"jahr": j, "text": text, "aktion": "einblenden", "next": "//boese.example"}).headers["Location"] \
         .endswith(f"/immobilien/{iid}")
-    assert "ausgeblendet</summary>" not in seite()
+    assert "ausgeblendet <span" not in seite()
     # Fehler (rot) lassen sich nicht ausblenden
     post(c, f"/immobilien/{iid}/wohnungen/neu", data={"bezeichnung": "Ohne MEA", "eigentuemer_id": "1"})
     post(c, f"/immobilien/{iid}/buchungen?jahr={j}", data={"datum": f"{j}-01-02", "text": "Aufzug", "ziel": str(ka["Aufzug"]),
@@ -1628,7 +1628,7 @@ def test_pruefliste():
     fehler = "Ohne MEA: Keine MEA hinterlegt. Kosten nach MEA entfallen auf dieses Mietobjekt mit 0 €."
     assert fehler in seite()
     post(c, akt, data={"jahr": j, "text": fehler, "aktion": "ausblenden"})
-    assert "ausgeblendet</summary>" not in seite() and fehler in seite()
+    assert "ausgeblendet <span" not in seite() and fehler in seite()
     # Startjahr: Vorjahr meldet nichts mehr, weder im Vergleich noch in seiner eigenen Liste
     assert "Bitte prüfen (" in seite(f"/immobilien/{iid}?jahr={j - 1}")
     post(c, akt, data={"jahr": j, "aktion": "startjahr"})
@@ -1639,6 +1639,7 @@ def test_pruefliste():
     # Startjahr im Vorjahr: Offenes aus dem Vorjahr steht als ein Punkt in der Liste des neuen Jahres
     post(c, f"/immobilien/{iid}/stammdaten", data={"name": "Prüflistenhof", "weg": "on", "pruefen_ab": str(j - 1)})
     html = seite()
+    assert f"{j - 1} nicht mehr beachten" in html  # zu frühes Startjahr lässt sich mit einem Klick korrigieren
     assert f"{j - 1} ist noch nicht fertig:" in html and f"Gartenpflege: {j - 1} gab es" in html
     # und das Ergebnis der Eigentümer-Abrechnung wird im neuen Jahr angemahnt, auch ohne vorherige Nutzung
     with app.app_context():

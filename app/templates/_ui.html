@@ -45,16 +45,16 @@
   <strong>Bitte prüfen ({{ pl.punkte|length }})</strong> {{ info("Rot: verfälscht die Abrechnung und muss behoben werden. Schwarz: bitte ansehen.\n\nBrauchst du einen schwarzen Hinweis nicht, klick auf „ausblenden“. Er verschwindet für dieses Jahr und lässt sich unten wieder einblenden. Ändert sich der Hinweis (z. B. der Betrag), erscheint er neu.\n\nAb welchem Jahr geprüft wird, stellst du in den Stammdaten der Immobilie ein.") }}
   <ul>{% for p in pl.punkte[:5] %}{{ pruefpunkt(p, pl, 'ausblenden') }}{% endfor %}</ul>
   {% if pl.punkte|length > 5 %}
-  <details class="weitere"><summary><span class="zu">{{ pl.punkte|length - 5 }} weitere anzeigen</span><span class="auf">weniger anzeigen</span></summary>
+  <details class="weitere offene"><summary><span class="zu">{{ pl.punkte|length - 5 }} weitere anzeigen</span><span class="auf">weniger anzeigen</span></summary>
     <ul>{% for p in pl.punkte[5:] %}{{ pruefpunkt(p, pl, 'ausblenden') }}{% endfor %}</ul></details>
   {% endif %}
   {% endif %}
   {% if pl.ausgeblendet %}
-  <details class="weitere"><summary class="leise">{{ pl.ausgeblendet|length }} {{ 'Hinweis' if pl.ausgeblendet|length == 1 else 'Hinweise' }} ausgeblendet</summary>
+  <details class="weitere ausgeblendet"><summary class="leise">{{ pl.ausgeblendet|length }} {{ 'Hinweis' if pl.ausgeblendet|length == 1 else 'Hinweise' }} ausgeblendet <span class="zu">(ansehen)</span><span class="auf">(zuklappen)</span></summary>
     <ul>{% for p in pl.ausgeblendet %}{{ pruefpunkt(p, pl, 'einblenden') }}{% endfor %}</ul></details>
   {% endif %}
   {% if pl.vorjahr and pl.darf %}
-  <form method="post" action="{{ url_for('pruefliste_aendern', iid=pl.iid) }}">
+  <form method="post" action="{{ url_for('pruefliste_aendern', iid=pl.iid) }}" onsubmit="return confirm('Ab jetzt nur noch Jahre ab {{ pl.jahr }} prüfen? Hinweise zu {{ pl.jahr - 1 }} und davor entfallen. Deine Daten bleiben erhalten.')">
     <input type="hidden" name="jahr" value="{{ pl.jahr }}"><input type="hidden" name="next" value="{{ request.full_path }}">
     <button class="link-knopf" name="aktion" value="startjahr" title="Keine Hinweise mehr zu {{ pl.jahr - 1 }} und davor. Ab {{ pl.jahr + 1 }} erinnert die Liste an Offenes aus dem Vorjahr. Deine Daten bleiben erhalten.">{{ pl.jahr - 1 }} nicht mehr beachten</button></form>
   {% endif %}

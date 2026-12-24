@@ -231,6 +231,7 @@ form.schmal { max-width: 360px; display: flex; flex-direction: column; gap: 12px
 .pruefliste details.weitere > summary { margin: 6px 0; font-size: 13px; }
 .pruefliste details.weitere .auf, .pruefliste details.weitere[open] .zu { display: none; }
 .pruefliste details.weitere[open] .auf { display: inline; }
+.pruefliste details.ausgeblendet li a { color: var(--leise); }
 .pruefliste details.weitere > summary.leise { color: var(--leise); }
 .meldung.fehler { border-color: var(--gefahr); background: #fbeceb; }
 
