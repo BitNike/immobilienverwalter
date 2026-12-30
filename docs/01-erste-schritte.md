@@ -50,7 +50,7 @@ Das Symbol ⓘ neben vielen Feldern erklärt kurz, was einzutragen ist. Fahre mi
 
 1. Jahr oben auf das Abrechnungsjahr stellen.
 2. Gebäudekosten als **Buchungen** erfassen (Rechnungen, Daueraufträge).
-3. **Zählerstände** zum Jahresende eintragen.
+3. **Zählerstände** zum Jahresende eintragen (zum Ablesen gibt es den [Ablesezettel](08-zaehler.md#ablesezettel)).
 4. Beim Mietobjekt **Mieter**, **Vorauszahlungen** und die **Kosten der Wohnung** (z. B. Grundsteuer, Heizkostenabrechnung) prüfen.
 5. Die Liste **„Bitte prüfen“** abarbeiten.
 6. **Exportieren:** PDF mit Brief, Belegliste und Belegen.

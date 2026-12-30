@@ -7,7 +7,7 @@
   @page {
     size: A4; margin: 20mm 20mm 20mm 25mm;
     @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-family: "Liberation Sans", Arial, sans-serif; font-size: 8pt; color: #666; }
-    {% if d.fusszeile %}@bottom-left { content: {{ d.fusszeile|tojson }}; font-family: "Liberation Sans", Arial, sans-serif; font-size: 7pt; color: #999; }{% endif %}
+    {% if d.fusszeile %}@bottom-left { content: "{{ d.fusszeile }}"; font-family: "Liberation Sans", Arial, sans-serif; font-size: 7pt; color: #999; }{% endif %}
   }
   @page :first { margin-top: 0; }
   * { box-sizing: border-box; }

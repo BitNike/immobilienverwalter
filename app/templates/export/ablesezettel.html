@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Ablesezettel</title>
+<style>
+  @page {
+    size: A4; margin: 15mm 14mm 16mm 18mm;
+    @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-family: "Liberation Sans", Arial, sans-serif; font-size: 8pt; color: #666; }
+    {% if fusszeile %}@bottom-left { content: "{{ fusszeile }}"; font-family: "Liberation Sans", Arial, sans-serif; font-size: 7pt; color: #999; }{% endif %}
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Liberation Sans", Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.35; color: #111; }
+  .vorschau { background: #e9ebee; padding: 24px; }
+  .vorschau .seite { width: 210mm; min-height: 297mm; margin: 0 auto 24px; padding: 15mm 14mm 16mm 18mm; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  .seite + .seite { break-before: page; }
+  h1 { font-size: 15pt; margin: 0 0 1mm; }
+  .adresse { margin: 0 0 7mm; color: #444; }
+  .angaben { margin: 0 0 4mm; }
+  .linie { display: inline-block; width: 45mm; border-bottom: 0.5pt solid #111; margin: 0 6mm 0 2mm; }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  th, td { padding: 1.5mm 2mm; text-align: left; vertical-align: middle; border: 0.5pt solid #999; overflow-wrap: anywhere; }
+  thead th { font-size: 8.5pt; background: #eef0f3; }
+  tbody { break-inside: avoid; }
+  .gruppe th { font-size: 10.5pt; border-color: #999; padding-top: 2mm; }
+  tr.z { break-inside: avoid; }
+  tr.z td { height: 15mm; }
+  .klein { font-size: 8pt; color: #555; }
+  .nummer { font-weight: bold; }
+  .zahl { text-align: right; }
+  td.neu { border: 1.2pt solid #111; text-align: right; vertical-align: bottom; color: #555; }
+  .kasten { display: inline-block; width: 5mm; height: 5mm; border: 0.8pt solid #111; }
+  .mitte { text-align: center; }
+  thead th.mitte { font-size: 7.5pt; padding-left: 0; padding-right: 0; }
+</style>
+</head>
+<body class="{{ 'vorschau' if vorschau }}">
+{% for b in blaetter %}
+<div class="seite">
+  <h1>Ablesezettel – {{ b.immo.name }}</h1>
+  <p class="adresse">{% if b.adresse %}{{ b.adresse|join(', ') }} · {% endif %}{{ b.anzahl }} Zähler · gedruckt am {{ heute|datum }}</p>
+  <p class="angaben">Abgelesen am<span class="linie"></span>von<span class="linie"></span></p>
+  <table>
+    <colgroup><col style="width: 30%"><col style="width: 20%"><col style="width: 17%"><col style="width: 23%"><col style="width: 10%"></colgroup>
+    <thead><tr><th>Zähler / Ort</th><th>Zählernummer</th><th class="zahl">Letzter Stand</th><th>Neuer Stand</th><th class="mitte">Gemeldet</th></tr></thead>
+    {% for gr in b.gruppen %}
+    {% for z in gr.zaehler %}
+    {% if loop.first or loop.index0 == 1 %}{% if not loop.first %}</tbody>{% endif %}<tbody{% if not loop.first %} style="break-inside: auto"{% endif %}>{% endif %}
+    {% if loop.first %}<tr class="gruppe"><th colspan="5">{{ gr.titel }}</th></tr>{% endif %}
+    <tr class="z">
+      <td><strong>{{ ZAEHLERARTEN[z.art] }}</strong>{% if z.bezeichnung %} · {{ z.bezeichnung }}{% endif %}
+        {% if z.notiz %}<br><span class="klein">{{ z.notiz }}</span>{% endif %}
+        {% if z.vertrag %}<br><span class="klein">{{ z.vertrag.anbieter or z.vertrag.art }}{% if z.vertrag.kundennummer %} · Kd.-Nr. {{ z.vertrag.kundennummer }}{% endif %}</span>{% endif %}</td>
+      <td class="nummer">{{ z.nummer or '–' }}</td>
+      <td class="zahl">{% if z.letzter %}{{ z.letzter.stand|num }} {{ EINHEITEN[z.art] }}<br><span class="klein">vom {{ z.letzter.datum|datum }}</span>{% else %}–{% endif %}</td>
+      <td class="neu">{{ EINHEITEN[z.art] }}</td>
+      <td class="mitte"><span class="kasten"></span></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<div class="seite"><h1>Ablesezettel</h1><p>Noch kein Zähler erfasst.</p></div>
+{% endfor %}
+</body>
+</html>

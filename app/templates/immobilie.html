@@ -885,6 +885,7 @@
     {% endfor %}
   </div>
   {% endif %}
+  {% if hauptzaehler or wohnungen %}<p class="knopfleiste"><a class="btn klein hell" href="{{ url_for('ablesezettel', immobilie=immo.id, pdf=1) }}" target="_blank">{{ icon('download', 16) }}<span>Ablesezettel</span></a> {{ info("Zettel zum Mitnehmen: alle eingebauten Zähler der Immobilie und ihrer Mietobjekte mit Ort, Nummer, letztem Stand und einem großen Feld für den neuen Stand. Zum Abhaken, sobald der Stand gemeldet ist.") }}</p>{% endif %}
   {{ zaehler_bereich(hauptzaehler, ist_admin, jahr, url_for('immobilie', iid=immo.id, reiter='zaehler'), {'immobilie_id': immo.id}) }}
 </section>
 {% endif %}

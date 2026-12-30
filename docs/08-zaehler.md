@@ -16,6 +16,19 @@ sie gilt gleichzeitig als Anfangsstand für das nächste Jahr. Bei einem Mieterw
 Über den **Stift** eines Zählers: Bezeichnung bzw. Standort (z. B. „Flurstrom Haus 13“), Zählernummer, Kommentar,
 zugehöriger **Vertrag**, Zählertausch und Löschen.
 
+## Ablesezettel
+
+Zum Ablesen gibt es einen Zettel zum Ausdrucken (PDF). Je Zähler stehen darauf Ort, Kommentar, Zählernummer und der
+letzte Stand mit Datum, daneben ein großes Feld für den neuen Stand und ein Kästchen „Gemeldet“ zum Abhaken.
+Ist der Zähler mit einem Vertrag verbunden, stehen auch Anbieter und Kundennummer dabei.
+
+- **Übersicht** (Startseite) → „Ablesezettel für alle Immobilien“, jede Immobilie beginnt auf einer neuen Seite
+- **Immobilie** → Reiter Zähler → „Ablesezettel“: Hauptzähler und die Zähler aller Mietobjekte
+- **Mietobjekt** → Reiter Zähler → „Ablesezettel“: nur dessen Zähler
+
+Ausgebaute Zähler stehen nicht darauf, archivierte Immobilien fehlen beim Zettel für alle. Es erscheint nur, was in der App angelegt ist.
+Die neuen Stände trägst du danach wie gewohnt im Reiter Zähler ein.
+
 ## Zählertausch
 
 Stift → **Zähler tauschen**: Endstand des alten Zählers, Nummer und Anfangsstand des neuen.

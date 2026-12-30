@@ -91,7 +91,8 @@ Ausführlich im **[Handbuch](docs/README.md)**.
   Nachzahlungen und Guthaben je Eigentümer mit Erinnerung, bis sie bezahlt sind,
   Kosten der Wohnung „über die WEG“ oder „vom Eigentümer direkt“ bezahlt (z. B. Müll, Grundsteuer),
   **Erhaltungsrücklage** als Kontoblatt mit Kontoständen.
-- **Zähler** für Wasser, Strom, Gas und Wärme mit Ablesungen und Zählertausch; Wasser nach Verbrauch verteilen.
+- **Zähler** für Wasser, Strom, Gas und Wärme mit Ablesungen und Zählertausch; Wasser nach Verbrauch verteilen;
+  **Ablesezettel** zum Ausdrucken mit letztem Stand und Feld für den neuen, je Immobilie oder für alle zusammen.
 - **Verträge** mit Kündigungsterminen, Preisgarantie, Preisverlauf (Beitragsanpassungen je Jahr), Zählern und Unterlagen, Abgleich mit den Buchungen,
   mit einem Klick als Buchung des Jahres übernehmen (Betrag, Kostenart, Beleg aus den Vertragsunterlagen), Hinweis und „Buchung angleichen“, wenn das Gebuchte nicht mehr zum Preis passt;
   **Erinnerungen per E-Mail**.

@@ -363,6 +363,7 @@
       <strong>{{ (r.wasser|num(1) ~ ' m³') if r.wasser is not none else '–' }}</strong>
       <small class="{{ 'warnung' if r.wasser is none or r.wasser_ab else 'leise' }}">{% if r.wasser is none %}Stand zum 31.12. fehlt{% elif r.wasser_ab %}gemessen erst ab {{ r.wasser_ab|datum(True) }} – Stand zum 01.01. fehlt{% else %}Grundlage der Wasserverteilung{% endif %}</small></div>
   </div>
+  {% if zaehler %}<p class="knopfleiste"><a class="btn klein hell" href="{{ url_for('ablesezettel', wohnung=w.id, pdf=1) }}" target="_blank">{{ icon('download', 16) }}<span>Ablesezettel</span></a> {{ info("Zettel zum Mitnehmen: alle eingebauten Zähler dieses Mietobjekts mit Ort, Nummer, letztem Stand und einem großen Feld für den neuen Stand. Zum Abhaken, sobald der Stand gemeldet ist.") }}</p>{% endif %}
   {{ zaehler_bereich(zaehler, darf, jahr, url_for('wohnung', wid=w.id, reiter='zaehler'), {'wohnung_id': w.id}, 'z. B. Bad, Küche') }}
 </section>
 

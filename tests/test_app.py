@@ -1653,3 +1653,50 @@ def test_pruefliste():
         s.clear()
         s["uid"] = 1
     post(c, f"/immobilien/{iid}/loeschen")
+
+
+def test_ablesezettel():
+    """Ablesezettel: eingebaute Zähler mit letztem Stand, Ort und Vertrag; je Immobilie, Mietobjekt oder alle; Rechte."""
+    import core
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s["uid"] = 1
+    with app.app_context():
+        core.einstellung_setzen("brief_fusszeile", "1")
+        iid = core.exe("INSERT INTO immobilie (name, ordner) VALUES ('Zählerhof 9', 'Zählerhof 9')")
+        leer = core.exe("INSERT INTO immobilie (name, ordner) VALUES ('Ohnezähler 1', 'Ohnezähler 1')")
+        wid = core.exe("INSERT INTO wohnung (immobilie_id, bezeichnung, eigentuemer_id) VALUES (?, 'Z-Wohnung', 1)", (iid,))
+        fremd = core.exe("INSERT INTO benutzer (benutzername, passwort_hash, rolle, name) "
+                         "VALUES ('zettelgast', 'x', 'vermieter', 'Gast')")
+        w2 = core.exe("INSERT INTO wohnung (immobilie_id, bezeichnung, eigentuemer_id) VALUES (?, 'Gastwohnung', ?)", (iid, fremd))
+        v = core.exe("INSERT INTO vertrag (immobilie_id, art, anbieter, kundennummer) VALUES (?, 'Strom', 'Musterstrom', 'KD-77')",
+                     (iid,))
+        haupt = core.exe("INSERT INTO zaehler (immobilie_id, art, nummer, bezeichnung, notiz, vertrag_id) "
+                         "VALUES (?, 'strom', 'NEU-1', 'Flurstrom', 'Keller links', ?)", (iid, v))
+        alt = core.exe("INSERT INTO zaehler (immobilie_id, art, nummer, ausgebaut) VALUES (?, 'strom', 'ALT-1', '2025-05-01')", (iid,))
+        core.exe("INSERT INTO zaehler (wohnung_id, art, nummer) VALUES (?, 'wasser', 'WZ-1')", (wid,))
+        core.exe("INSERT INTO zaehler (wohnung_id, art, nummer) VALUES (?, 'wasser', 'WZ-2')", (w2,))
+        for zid, datum, stand in ((haupt, "2025-12-31", 1234.5), (haupt, "2024-12-31", 1000), (alt, "2025-05-01", 9)):
+            core.exe("INSERT INTO zaehlerstand (zaehler_id, datum, stand) VALUES (?, ?, ?)", (zid, datum, stand))
+    html = ok(c.get(f"/ablesezettel?immobilie={iid}")).get_data(as_text=True)
+    for text in ("NEU-1", "Flurstrom", "Keller links", "1.234,50 kWh", "31.12.2025", "Musterstrom", "KD-77", "WZ-1", "WZ-2",
+                 "3 Zähler"):
+        assert text in html, text
+    assert "ALT-1" not in html and "1.000,00" not in html
+    html = ok(c.get(f"/ablesezettel?wohnung={wid}")).get_data(as_text=True)
+    assert "WZ-1" in html and "WZ-2" not in html and "NEU-1" not in html
+    html = ok(c.get("/ablesezettel")).get_data(as_text=True)
+    assert "Zählerhof 9" in html and "Ohnezähler 1" not in html
+    assert "Noch kein Zähler" in ok(c.get(f"/ablesezettel?immobilie={leer}")).get_data(as_text=True)
+    r = ok(c.get(f"/ablesezettel?immobilie={iid}&pdf=1"))
+    text = PdfReader(io.BytesIO(r.data)).pages[0].extract_text()
+    assert r.mimetype == "application/pdf" and "NEU-1" in text
+    assert "Immobilienverwalter · https" in text and "u00b7" not in text  # Trennpunkt in der Fußzeile
+    for url in ("/", f"/immobilien/{iid}?reiter=zaehler", f"/wohnungen/{wid}?reiter=zaehler"):
+        assert "/ablesezettel?" in ok(c.get(url)).get_data(as_text=True)
+    with c.session_transaction() as s:  # Vermieter: nur eigene Wohnung, ohne Vertragsdaten der Immobilie
+        s["uid"] = fremd
+    html = ok(c.get("/ablesezettel")).get_data(as_text=True)
+    assert "WZ-2" in html and "WZ-1" not in html and "KD-77" not in html
+    ok(c.get(f"/ablesezettel?wohnung={wid}"), 403)
+    ok(c.get(f"/ablesezettel?immobilie={leer}"), 403)

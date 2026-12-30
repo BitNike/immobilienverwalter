@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icon %}
+{% from "_ui.html" import icon, info %}
 {% block title %}{{ 'Archiv' if archiv else 'Übersicht' }}{% endblock %}
 {% block content %}
 <h1>{{ 'Archiv' if archiv else 'Übersicht' }}</h1>
@@ -14,6 +14,7 @@
   </a>
   {% endfor %}
 </div>
+{% if not archiv %}<p class="knopfleiste"><a class="btn klein hell" href="{{ url_for('ablesezettel', pdf=1) }}" target="_blank">{{ icon('download', 16) }}<span>Ablesezettel für alle Immobilien</span></a> {{ info("Zettel zum Mitnehmen: alle eingebauten Zähler aller Immobilien mit Ort, Nummer, letztem Stand und einem großen Feld für den neuen Stand. Zum Abhaken, sobald der Stand gemeldet ist.") }}</p>{% endif %}
 {% elif ist_admin %}
 <div class="leer">
   <p>Noch keine Immobilie angelegt.</p>

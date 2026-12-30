@@ -10,7 +10,7 @@ Alle Beispiele verwenden erfundene Musterdaten.
 5. [Buchungen, Daueraufträge, Hausgeld](05-buchungen.md): Gebäudekosten erfassen
 6. [Mieter, Mietkonto und Kosten der Wohnung](06-mieter.md): Mietverhältnisse, Vorauszahlungen, Mietrückstände, direkte Kosten
 7. [Rücklage und Konten](07-ruecklage.md): Erhaltungsrücklage und Kontostände
-8. [Zähler](08-zaehler.md): Ablesungen, Zählertausch, Wasserverteilung
+8. [Zähler](08-zaehler.md): Ablesungen, Ablesezettel, Zählertausch, Wasserverteilung
 9. [Verträge und Erinnerungen](09-vertraege.md): Laufzeiten, Kündigungsfristen, E-Mails
 10. [Abrechnung und Export](10-abrechnung.md): Prüfliste, Mieter- und Eigentümer-Abrechnung, PDF
 11. [Dokumente und Ablage](11-dokumente.md): Belege, Protokolle, Pläne

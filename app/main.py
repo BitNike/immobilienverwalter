@@ -1,4 +1,5 @@
 """Einstiegspunkt (gunicorn main:app). Die Module registrieren ihre Routen beim Import."""
+import ablesezettel  # noqa: F401
 import auth  # noqa: F401
 import ausgleich  # noqa: F401
 import dokumente  # noqa: F401
